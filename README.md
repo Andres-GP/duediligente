@@ -16,7 +16,7 @@ Before giving credit to a client or signing with a supplier, small businesses in
 
 ## What it will do
 
-- **Ask in Spanish or English:** *"¿Está sana la empresa con NIT 900…?"*, *"Which logistics companies in Antioquia are most leveraged?"*
+- **Ask in Spanish or English:** _"¿Está sana la empresa con NIT 900…?"_, _"Which logistics companies in Antioquia are most leveraged?"_
 - **Answer with numbers you can check:** liquidity, leverage, margins and their trend, each one cited to the filing and line it came from.
 - **Explain, don't just score:** a plain-language read of the risk signals, with the formulas shown.
 

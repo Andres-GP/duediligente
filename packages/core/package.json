@@ -1,0 +1,34 @@
+{
+  "name": "@duediligente/core",
+  "version": "0.1.0",
+  "description": "Supersociedades filings, financial ratios, risk signals and hybrid company search. Pure TypeScript.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./data/*": "./data/*"
+  },
+  "files": [
+    "dist",
+    "data"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "index": "node scripts/build-index.mjs",
+    "embed": "node scripts/embed-sectors.mjs"
+  },
+  "devDependencies": {
+    "@google/genai": "^3.12.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
+  }
+}
