@@ -4,34 +4,98 @@
 
 **Is this Colombian company healthy? Ask in plain language, get numbers cited to the filing.**
 
+[![CI](https://github.com/Andres-GP/duediligente/actions/workflows/ci.yml/badge.svg)](https://github.com/Andres-GP/duediligente/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black)](LICENSE)
+
+**[Try it → duediligente.vercel.app](https://duediligente.vercel.app)** · [Bavaria's report](https://duediligente.vercel.app/empresa/860005224)
+
+[En español](#en-español) · [How it works](#how-it-works) · [Evaluation](#evaluation)
 
 </div>
 
-> 🗺️ **Planned.** Built on [sancocho](https://github.com/Andres-GP/sancocho), which already serves the financial statements this tool analyses.
-
 ## The problem
 
-Before giving credit to a client or signing with a supplier, small businesses in Colombia want to know whether the other company is solvent. The data is public: Supersociedades publishes the audited statements of thousands of companies every year. But it ships as raw, long-format tables, so in practice people pay for each company report.
+Before giving 90 days of credit to a client or signing with a supplier, small businesses in Colombia want to know whether the other company is solvent. The data is public: Supersociedades publishes the financial statements of about 44,000 companies every year. But it ships as raw, long-format tables with broken accents, so in practice people pay per company report.
 
-## What it will do
+## What it does
 
-- **Ask in Spanish or English:** _"¿Está sana la empresa con NIT 900…?"_, _"Which logistics companies in Antioquia are most leveraged?"_
-- **Answer with numbers you can check:** liquidity, leverage, margins and their trend, each one cited to the filing and line it came from.
-- **Explain, don't just score:** a plain-language read of the risk signals, with the formulas shown.
+- **Search** 44,499 companies by name, NIT, sector in plain words ("logística en Antioquia") or city. Typos are fine.
+- **Company report**: revenue, profit, assets and equity, 12 ratios with their formulas, a six-year trend and plain risk signals, each figure linked to its filing (_radicado_).
+- **Ask the analyst**: _"¿Le darías crédito a 90 días a esta empresa?"_, _"Compara la liquidez de 3 empresas de logística en Antioquia"_. The answer cites the filing behind every number.
 
-## How it will work
+## How it works
 
-- Retrieval over Supersociedades filings through `sancocho`, with hybrid search so exact names and NITs match.
-- Deterministic ratio calculations in Python; the language model writes the explanation and never invents a number.
-- An evaluation suite of questions with known answers, run on every pull request.
+```
+apps/web          Next.js app: search, company reports, the analyst chat
+packages/core     Data client, year-end filings, ratios, risk signals, hybrid search. No AI.
+packages/ai       Provider layer, embeddings, the agent, guardrails, LLM-as-judge
+packages/evals    Retrieval gate on the real index, answer evaluation on live filings
+```
 
-## Roadmap
+| Piece                     | What it does                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hybrid retrieval**      | BM25 over name, sector and business description, typo-tolerant, fused by Reciprocal Rank Fusion with a semantic ranking from **CIIU sector embeddings** (`gemini-embedding-001`, 256 dims). "Mensajería" finds "transporte de carga" though they share no word. Places in the query become filters; exact and prefix name matches go first; a NIT wins outright. |
+| **Deterministic numbers** | Ratios, growth and signals are plain TypeScript with fixed, documented thresholds. The model never computes.                                                                                                                                                                                                                                                     |
+| **Tool-using agent**      | Three tools: `search_companies`, `company_report`, `compare_companies`. Tools run in parallel; follow-up questions keep context.                                                                                                                                                                                                                                 |
+| **Number guardrail**      | Every figure in the answer must appear in a tool result. Colombian formats like `13.553.691.762` and `13,55` are parsed.                                                                                                                                                                                                                                         |
+| **Citation guardrail**    | Every _radicado_ the answer cites must exist in what the tools returned. Violations go back to the model once; if they persist, the UI flags the answer.                                                                                                                                                                                                         |
+| **Data quality**          | The source stores accented letters as U+FFFD. Suffix rules plus a word list restore them ("Fabricaci�n" → "Fabricación"). Amounts are reported in thousands of pesos and shown in pesos.                                                                                                                                                                         |
+| **Free to run**           | Gemini free tier, datos.gov.co open data, Vercel hobby. Filings are cached; API routes are validated and rate-limited.                                                                                                                                                                                                                                           |
+| **Observability**         | Each answer shows the tools used, model calls, tokens, latency and cost.                                                                                                                                                                                                                                                                                         |
 
-- [ ] Ratio engine and company profile on top of `sancocho`
-- [ ] Retrieval and cited answers
-- [ ] Evaluation suite in CI
-- [ ] Web app and MCP server
+## Evaluation
+
+| Suite           | What it measures                                                                                                                                                                                   | When                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Retrieval gate  | Recall@1/@5 and MRR on 1,000 queries generated from the real index (exact, casual, typo, NIT, partial), plus sector precision@5                                                                    | Every push; fails CI on regression                  |
+| Hybrid ablation | Sector precision@5, lexical only vs. hybrid                                                                                                                                                        | On demand ([AI evals](.github/workflows/evals.yml)) |
+| Answers         | Correct figure, correct citation, guardrail pass rate, and an **LLM judge** for faithfulness to the evidence, answering the question and clarity. Ground truth is computed from the filing itself. | On demand                                           |
+
+Latest retrieval run on 44,499 companies ([report](packages/evals/reports/retrieval.md)):
+
+| Query style                    | Recall@1 | Recall@5 |
+| ------------------------------ | -------- | -------- |
+| Exact name                     | 100%     | 100%     |
+| Casual name ("mundo organico") | 100%     | 100%     |
+| One typo                       | 92.5%    | 95.5%    |
+| NIT with check digit           | 100%     | 100%     |
+| First two words only           | 84.5%    | 89.5%    |
+
+The first run scored 84.5% on exact names. The eval exposed three bugs: city names split on hyphens ("LA-JAGUA" became a filter for "LA"), names made of stopwords, and no exact-name boost. All three are fixed and covered by tests.
+
+```bash
+pnpm --filter @duediligente/evals eval:retrieval
+GEMINI_API_KEY=... pnpm --filter @duediligente/evals eval:answers
+```
+
+## Data
+
+- Financial statements: Supersociedades on datos.gov.co, datasets `pfdp-zks5` (balance sheet), `prwj-nzxa` (income) and `ctcp-462n` (cash flow), read live.
+- Company index: built from cover pages (`6hqw-m3dm`) and refreshed monthly by a [workflow](.github/workflows/data.yml) that opens a pull request, so new data goes through the retrieval gate like code.
+- Individual and separate statements are preferred over consolidated ones. Only year-end filings are used.
+
+The Python side of this data lives in [sancocho](https://github.com/Andres-GP/sancocho), including an MCP server for AI assistants.
+
+## Development
+
+Requires Node 22 and pnpm.
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000 (GEMINI_API_KEY optional, see apps/web/.env.example)
+pnpm test
+pnpm lint && pnpm typecheck && pnpm build
+pnpm --filter @duediligente/core index                       # rebuild the company index
+GEMINI_API_KEY=... pnpm --filter @duediligente/core embed    # sector embeddings
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch model and commit conventions.
+
+## En español
+
+**DueDiligente** te dice si una empresa colombiana está sana antes de darle crédito o firmar con ella. Busca entre las 44.499 sociedades que reportan a Supersociedades, mira su liquidez, deuda, márgenes y señales de riesgo, y pregúntale a un analista con IA que cita el radicado de cada cifra. Gratis y de código abierto.
+
+> Información de estados financieros públicos. No es una calificación de crédito ni asesoría financiera.
 
 ## License
 
