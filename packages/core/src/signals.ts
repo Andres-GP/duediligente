@@ -1,0 +1,165 @@
+import type { Filing, Profile } from "./filings.js";
+import { growth, ratios } from "./ratios.js";
+
+/**
+ * Plain risk signals with fixed, documented thresholds. They describe the
+ * filings; they are not a credit score.
+ */
+
+export type Level = "alert" | "watch" | "good";
+
+export interface Signal {
+  readonly id: string;
+  readonly level: Level;
+  readonly title: string;
+  readonly detail: string;
+  readonly filing: string;
+  readonly cutoff: string;
+}
+
+export interface Health {
+  readonly signals: readonly Signal[];
+  readonly level: Level;
+}
+
+function pct(n: number): string {
+  return `${n.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`;
+}
+
+export function assess(filings: readonly Filing[], profile: Profile | null): Health {
+  const [last, prev, prev2] = filings;
+  const signals: Signal[] = [];
+  if (!last) return { signals, level: "watch" };
+  const at = (f: Filing) => ({ filing: f.filing, cutoff: f.cutoff });
+  const r = new Map(ratios(last).map((x) => [x.name, x.value]));
+  const equity = last.lines.equity?.value;
+
+  if (equity !== undefined && equity < 0)
+    signals.push({
+      id: "negative-equity",
+      level: "alert",
+      title: "Patrimonio negativo",
+      detail: "Debe más de lo que tiene: los pasivos superan los activos.",
+      ...at(last),
+    });
+
+  const cr = r.get("currentRatio");
+  if (cr !== undefined) {
+    if (cr < 1)
+      signals.push({
+        id: "low-liquidity",
+        level: cr < 0.7 ? "alert" : "watch",
+        title: "Liquidez corriente menor a 1",
+        detail: `Por cada peso que debe a corto plazo tiene ${cr.toFixed(2)} en activos corrientes.`,
+        ...at(last),
+      });
+    else if (cr >= 1.5)
+      signals.push({
+        id: "liquidity-ok",
+        level: "good",
+        title: "Buena liquidez",
+        detail: `Cubre ${cr.toFixed(2)} veces sus deudas de corto plazo.`,
+        ...at(last),
+      });
+  }
+
+  const debt = r.get("debtRatio");
+  if (debt !== undefined && debt > 80)
+    signals.push({
+      id: "high-debt",
+      level: "watch",
+      title: "Endeudamiento alto",
+      detail: `El ${pct(debt)} de sus activos está financiado con deuda.`,
+      ...at(last),
+    });
+
+  const lossNow = (last.lines.netIncome?.value ?? 0) < 0;
+  const lossBefore = prev ? (prev.lines.netIncome?.value ?? 0) < 0 : false;
+  if (lossNow && lossBefore)
+    signals.push({
+      id: "repeated-losses",
+      level: "alert",
+      title: "Pérdidas dos años seguidos",
+      detail: `Perdió plata en ${last.cutoff.slice(0, 4)} y en ${prev?.cutoff.slice(0, 4) ?? ""}.`,
+      ...at(last),
+    });
+  else if (lossNow)
+    signals.push({
+      id: "loss",
+      level: "watch",
+      title: "Pérdida en el último año",
+      detail: `Cerró ${last.cutoff.slice(0, 4)} con pérdida neta.`,
+      ...at(last),
+    });
+  else if (
+    last.lines.netIncome &&
+    prev?.lines.netIncome &&
+    prev2?.lines.netIncome &&
+    !lossBefore &&
+    prev2.lines.netIncome.value >= 0
+  )
+    signals.push({
+      id: "profitable",
+      level: "good",
+      title: "Utilidades tres años seguidos",
+      detail: "Ganó plata en los últimos tres cierres.",
+      ...at(last),
+    });
+
+  const g = growth(last, prev, "revenue");
+  if (g !== null && g <= -20)
+    signals.push({
+      id: "revenue-drop",
+      level: "watch",
+      title: "Ventas cayendo fuerte",
+      detail: `Los ingresos bajaron ${pct(-g)} frente al año anterior.`,
+      ...at(last),
+    });
+
+  const cover = r.get("interestCoverage");
+  if (cover !== undefined && cover < 1.5 && (last.lines.financeCosts?.value ?? 0) > 0)
+    signals.push({
+      id: "interest-coverage",
+      level: "watch",
+      title: "Apenas cubre sus intereses",
+      detail: `La utilidad operacional cubre ${cover.toFixed(2)} veces los costos financieros.`,
+      ...at(last),
+    });
+
+  const ocf = last.lines.operatingCashFlow?.value;
+  if (ocf !== undefined && ocf < 0 && (last.lines.netIncome?.value ?? 0) > 0)
+    signals.push({
+      id: "cash-vs-profit",
+      level: "watch",
+      title: "Gana en papel, pero no genera caja",
+      detail: "Reporta utilidad, pero su operación consumió efectivo.",
+      ...at(last),
+    });
+
+  const opinion = profile?.auditorOpinion?.toLowerCase() ?? "";
+  if (/salvedad|adversa|abstenci|negaci/.test(opinion))
+    signals.push({
+      id: "auditor",
+      level: "alert",
+      title: "El revisor fiscal tiene reparos",
+      detail: `Opinión: ${profile?.auditorOpinion ?? ""}.`,
+      ...at(last),
+    });
+
+  const status = profile?.status?.toLowerCase() ?? "";
+  if (status && !status.includes("activa"))
+    signals.push({
+      id: "status",
+      level: "alert",
+      title: `Estado: ${profile?.status ?? ""}`,
+      detail: "La sociedad no figura como activa.",
+      ...at(last),
+    });
+
+  const level: Level = signals.some((s) => s.level === "alert")
+    ? "alert"
+    : signals.some((s) => s.level === "watch")
+      ? "watch"
+      : "good";
+  return { signals, level };
+}

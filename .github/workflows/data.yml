@@ -1,0 +1,43 @@
+name: Refresh data
+
+# Rebuilds the company index from datos.gov.co and re-embeds the CIIU sectors,
+# then opens a pull request so the change is reviewed and evaluated like code.
+on:
+  schedule:
+    - cron: "0 9 1 * *" # monthly
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @duediligente/core index
+      - run: pnpm --filter @duediligente/core embed
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Open a pull request if the data changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- packages/core/data; then echo "No changes"; exit 0; fi
+          branch="chore/data-$(date +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add packages/core/data
+          git commit -m "chore(data): refresh company index and sector embeddings"
+          git push -u origin "$branch"
+          gh pr create --base develop --title "chore(data): refresh company index and sector embeddings" --body "Automated monthly refresh from datos.gov.co. CI runs the retrieval gate on the new index."
