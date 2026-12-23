@@ -1,0 +1,180 @@
+import type { LineName } from "./concepts.js";
+import type { Filing, Value } from "./filings.js";
+
+/**
+ * Financial ratios with their formula and the exact inputs used, so every
+ * number can be traced back to a line of a filing. Pure functions, no I/O.
+ */
+
+export type RatioName =
+  | "currentRatio"
+  | "quickRatio"
+  | "cashRatio"
+  | "debtRatio"
+  | "debtToEquity"
+  | "grossMargin"
+  | "operatingMargin"
+  | "netMargin"
+  | "roa"
+  | "roe"
+  | "interestCoverage"
+  | "operatingCashFlowToLiabilities";
+
+export interface Ratio {
+  readonly name: RatioName;
+  readonly label: string;
+  readonly formula: string;
+  readonly value: number;
+  /** "x" for multiples, "%" for percentages. */
+  readonly unit: "x" | "%";
+  readonly inputs: Partial<Record<LineName, Value>>;
+}
+
+interface Def {
+  readonly label: string;
+  readonly formula: string;
+  readonly unit: "x" | "%";
+  readonly needs: readonly LineName[];
+  readonly compute: (v: Record<LineName, number>) => number;
+}
+
+export const RATIOS: Record<RatioName, Def> = {
+  currentRatio: {
+    label: "Liquidez corriente",
+    formula: "Activos corrientes ÷ Pasivos corrientes",
+    unit: "x",
+    needs: ["currentAssets", "currentLiabilities"],
+    compute: (v) => v.currentAssets / v.currentLiabilities,
+  },
+  quickRatio: {
+    label: "Prueba ácida",
+    formula: "(Activos corrientes − Inventarios) ÷ Pasivos corrientes",
+    unit: "x",
+    needs: ["currentAssets", "inventories", "currentLiabilities"],
+    compute: (v) => (v.currentAssets - v.inventories) / v.currentLiabilities,
+  },
+  cashRatio: {
+    label: "Liquidez inmediata",
+    formula: "Efectivo ÷ Pasivos corrientes",
+    unit: "x",
+    needs: ["cash", "currentLiabilities"],
+    compute: (v) => v.cash / v.currentLiabilities,
+  },
+  debtRatio: {
+    label: "Endeudamiento",
+    formula: "Pasivos totales ÷ Activos totales",
+    unit: "%",
+    needs: ["totalLiabilities", "totalAssets"],
+    compute: (v) => (v.totalLiabilities / v.totalAssets) * 100,
+  },
+  debtToEquity: {
+    label: "Apalancamiento",
+    formula: "Pasivos totales ÷ Patrimonio",
+    unit: "x",
+    needs: ["totalLiabilities", "equity"],
+    compute: (v) => v.totalLiabilities / v.equity,
+  },
+  grossMargin: {
+    label: "Margen bruto",
+    formula: "Ganancia bruta ÷ Ingresos",
+    unit: "%",
+    needs: ["grossProfit", "revenue"],
+    compute: (v) => (v.grossProfit / v.revenue) * 100,
+  },
+  operatingMargin: {
+    label: "Margen operacional",
+    formula: "Ganancia operacional ÷ Ingresos",
+    unit: "%",
+    needs: ["operatingProfit", "revenue"],
+    compute: (v) => (v.operatingProfit / v.revenue) * 100,
+  },
+  netMargin: {
+    label: "Margen neto",
+    formula: "Ganancia neta ÷ Ingresos",
+    unit: "%",
+    needs: ["netIncome", "revenue"],
+    compute: (v) => (v.netIncome / v.revenue) * 100,
+  },
+  roa: {
+    label: "Rentabilidad del activo (ROA)",
+    formula: "Ganancia neta ÷ Activos totales",
+    unit: "%",
+    needs: ["netIncome", "totalAssets"],
+    compute: (v) => (v.netIncome / v.totalAssets) * 100,
+  },
+  roe: {
+    label: "Rentabilidad del patrimonio (ROE)",
+    formula: "Ganancia neta ÷ Patrimonio",
+    unit: "%",
+    needs: ["netIncome", "equity"],
+    compute: (v) => (v.netIncome / v.equity) * 100,
+  },
+  interestCoverage: {
+    label: "Cobertura de intereses",
+    formula: "Ganancia operacional ÷ Costos financieros",
+    unit: "x",
+    needs: ["operatingProfit", "financeCosts"],
+    compute: (v) => v.operatingProfit / v.financeCosts,
+  },
+  operatingCashFlowToLiabilities: {
+    label: "Flujo operativo sobre pasivo corriente",
+    formula: "Flujo de caja operativo ÷ Pasivos corrientes",
+    unit: "x",
+    needs: ["operatingCashFlow", "currentLiabilities"],
+    compute: (v) => v.operatingCashFlow / v.currentLiabilities,
+  },
+};
+
+/** Round for display and for grounding checks: 2 decimals for multiples, 1 for percentages. */
+export function round(value: number, unit: "x" | "%"): number {
+  const f = unit === "x" ? 100 : 10;
+  return Math.round(value * f) / f;
+}
+
+/**
+ * Every ratio the filing has inputs for. A ratio is skipped when an input is
+ * missing or its denominator is zero, and ROE is skipped on negative equity,
+ * where it means nothing.
+ */
+export function ratios(filing: Filing): Ratio[] {
+  const out: Ratio[] = [];
+  for (const [name, def] of Object.entries(RATIOS) as [RatioName, Def][]) {
+    const inputs: Partial<Record<LineName, Value>> = {};
+    const values = {} as Record<LineName, number>;
+    let ok = true;
+    for (const n of def.needs) {
+      const v = filing.lines[n];
+      if (!v) {
+        ok = false;
+        break;
+      }
+      inputs[n] = v;
+      values[n] = v.value;
+    }
+    if (!ok) continue;
+    if (name === "roe" && values.equity <= 0) continue;
+    const value = def.compute(values);
+    if (!Number.isFinite(value)) continue;
+    out.push({
+      name,
+      label: def.label,
+      formula: def.formula,
+      unit: def.unit,
+      value: round(value, def.unit),
+      inputs,
+    });
+  }
+  return out;
+}
+
+/** Year-over-year change of a line, in percent, between consecutive filings. */
+export function growth(
+  current: Filing,
+  previous: Filing | undefined,
+  line: LineName,
+): number | null {
+  const a = current.lines[line]?.value;
+  const b = previous?.lines[line]?.value;
+  if (a === undefined || b === undefined || b === 0) return null;
+  return Math.round(((a - b) / Math.abs(b)) * 1000) / 10;
+}

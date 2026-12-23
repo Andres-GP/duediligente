@@ -1,0 +1,23 @@
+{
+  "name": "@duediligente/evals",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Retrieval and answer evaluations for DueDiligente, on real Supersociedades data.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "eval:retrieval": "tsx src/cli/retrieval.ts",
+    "eval:answers": "tsx src/cli/answers.ts"
+  },
+  "dependencies": {
+    "@duediligente/ai": "workspace:*",
+    "@duediligente/core": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}
