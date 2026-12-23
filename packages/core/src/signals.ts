@@ -48,7 +48,7 @@ export function assess(filings: readonly Filing[], profile: Profile | null): Hea
     if (cr < 1)
       signals.push({
         id: "low-liquidity",
-        level: "alert",
+        level: cr < 0.7 ? "alert" : "watch",
         title: "Liquidez corriente menor a 1",
         detail: `Por cada peso que debe a corto plazo tiene ${cr.toFixed(2)} en activos corrientes.`,
         ...at(last),

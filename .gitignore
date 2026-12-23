@@ -11,3 +11,6 @@ coverage/
 # Raw downloads stay local; only the built index is committed
 data/raw/
 
+
+# Copied from packages/core at build time
+apps/web/data/

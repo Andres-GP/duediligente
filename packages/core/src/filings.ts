@@ -1,5 +1,6 @@
 import { DATASETS, LINES, lineFor, conceptKey, type LineName } from "./concepts.js";
 import { literal, type Row, type Socrata } from "./socrata.js";
+import { repair } from "./text.js";
 
 /**
  * Financial statements of one company, one entry per year-end filing, with
@@ -150,7 +151,7 @@ export function toProfile(nit: string, rows: readonly Row[]): Profile | null {
     if (day(r.fecha_corte) !== last) continue;
     const field = PROFILE_KEYS.get(conceptKey(r.concepto ?? ""));
     const v = r.valor?.trim();
-    if (field && v && !found[field]) found[field] = v.replace(/\uFFFD/g, "·");
+    if (field && v && !found[field]) found[field] = repair(v);
   }
   const get = (k: string) => found[k] ?? null;
   return {

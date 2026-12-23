@@ -1,0 +1,44 @@
+name: AI evals
+
+# Answer quality on live filings (agent + LLM judge) and hybrid retrieval.
+# Manual on purpose: it spends free-tier quota, so it runs when prompts,
+# tools, models or the index change.
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Questions to ask
+        default: "9"
+      model:
+        description: Gemini model id (empty = the pinned default)
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @duediligente/evals eval:retrieval
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - run: pnpm --filter @duediligente/evals eval:answers
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model }}
+          CASES: ${{ inputs.cases }}
+      - name: Publish reports
+        run: cat packages/evals/reports/*.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eval-reports
+          path: packages/evals/reports/
