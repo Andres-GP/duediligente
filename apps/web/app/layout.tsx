@@ -73,7 +73,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Logo />
               <span className="font-display font-semibold">DueDiligente</span>
               <span className="text-ink-3">
-                · hecho por{" "}
+                <span className="hidden sm:inline">· </span>Hecho por{" "}
                 <a
                   className="text-ink-2 underline underline-offset-4 hover:text-ink"
                   href="https://portafolio-coral-eta.vercel.app"
