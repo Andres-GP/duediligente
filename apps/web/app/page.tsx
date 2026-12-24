@@ -91,7 +91,7 @@ export default function Home() {
           {FEATURES.map((f) => (
             <div
               key={f.title}
-              className="rounded-3xl bg-surface p-7 shadow-[var(--shadow-card)] ring-1 ring-line"
+              className="rounded-2xl bg-surface p-7 shadow-[var(--shadow-card)] ring-1 ring-line"
             >
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand [&>svg]:h-5 [&>svg]:w-5">
                 {f.icon}
@@ -104,23 +104,23 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pt-24">
-        <div className="grid gap-10 rounded-[32px] bg-brand p-8 text-white sm:p-12 lg:grid-cols-[1fr_1.4fr]">
+        <div className="grid gap-10 relative overflow-hidden rounded-2xl bg-surface p-8 ring-1 ring-line sm:p-12 lg:grid-cols-[1fr_1.4fr]">
           <div>
             <p className="text-sm font-medium text-lime">Para quién es</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl">
               Para cuando no hay presupuesto para un reporte de crédito.
             </h2>
-            <p className="mt-4 text-white/70">
+            <p className="mt-4 text-ink-2">
               Un reporte de una sola empresa puede costar más que la venta. Esto es gratis y sale de
               los mismos datos oficiales.
             </p>
           </div>
           <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
             {USES.map((u) => (
-              <li key={u.title} className="rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/10">
+              <li key={u.title} className="rounded-2xl bg-bg-2 p-5 ring-1 ring-line">
                 <span className="text-lime [&>svg]:h-5 [&>svg]:w-5">{u.icon}</span>
                 <p className="mt-3 font-medium">{u.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-white/70">{u.body}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-2">{u.body}</p>
               </li>
             ))}
           </ul>
@@ -156,7 +156,7 @@ export default function Home() {
         <h2 className="text-center text-3xl font-semibold tracking-[-0.03em]">
           Preguntas frecuentes
         </h2>
-        <div className="mt-10 divide-y divide-line rounded-3xl bg-surface shadow-[var(--shadow-card)] ring-1 ring-line">
+        <div className="mt-10 divide-y divide-line rounded-2xl bg-surface shadow-[var(--shadow-card)] ring-1 ring-line">
           {FAQ.map((f) => (
             <details key={f.q} className="group px-6 py-1">
               <summary className="flex cursor-pointer items-center justify-between gap-4 py-4 font-medium select-none">

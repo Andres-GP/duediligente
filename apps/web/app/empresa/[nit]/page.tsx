@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Remember } from "@/components/remember";
 import { notFound } from "next/navigation";
 import { Analyst } from "@/components/analyst";
 import { Trend } from "@/components/trend";
@@ -128,6 +129,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-8">
+      <Remember nit={nit} name={rawName} city={company?.city ?? ""} />
       <Link
         href="/#buscar"
         className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
@@ -137,8 +139,8 @@ export default async function CompanyPage({ params }: { params: Params }) {
       </Link>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_360px]">
-        <div className="flex items-start gap-5 rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-8">
-          <span className="hidden h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand font-display text-xl font-semibold text-white sm:grid">
+        <div className="flex items-start gap-5 rounded-2xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-8">
+          <span className="hidden h-16 w-16 shrink-0 place-items-center rounded-xl bg-surface-2 font-display text-xl font-semibold text-brand ring-1 ring-line sm:grid">
             {initials(rawName)}
           </span>
           <div className="min-w-0">
@@ -159,7 +161,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
         </div>
 
         {last && (
-          <div className={`rounded-3xl p-6 sm:p-8 ${level.soft}`}>
+          <div className={`rounded-2xl p-6 sm:p-8 ${level.soft}`}>
             <p className="text-sm text-ink-2">Según el cierre {last.cutoff.slice(0, 4)}</p>
             <p
               className={`mt-2 flex items-center gap-2 font-display text-3xl font-semibold tracking-tight ${level.tone}`}
@@ -190,7 +192,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
       </div>
 
       {!last ? (
-        <div className="mt-6 rounded-3xl bg-surface p-8 text-center shadow-[var(--shadow-card)] ring-1 ring-line">
+        <div className="mt-6 rounded-2xl bg-surface p-8 text-center shadow-[var(--shadow-card)] ring-1 ring-line">
           <p className="font-medium">Sin estados financieros recientes</p>
           <p className="mt-1 text-ink-2">
             Esta empresa no ha reportado cierres de fin de año en los últimos seis años.
@@ -204,7 +206,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
               return (
                 <div
                   key={line}
-                  className="rounded-3xl bg-surface p-5 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-6"
+                  className="rounded-2xl bg-surface p-5 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-6"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm text-ink-3">{label}</p>
@@ -229,7 +231,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
           </section>
 
           <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_1.15fr]">
-            <section className="rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
+            <section className="rounded-2xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
               <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-bg-2 text-ink-2">
                   <CircleAlert className="h-4 w-4" />
@@ -262,7 +264,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
                 </ul>
               )}
             </section>
-            <section className="rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
+            <section className="rounded-2xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
               <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-bg-2 text-ink-2">
                   <ChartColumn className="h-4 w-4" />
@@ -280,7 +282,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
             </section>
           </div>
 
-          <section className="mt-5 rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
+          <section className="mt-5 rounded-2xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-bg-2 text-ink-2">
