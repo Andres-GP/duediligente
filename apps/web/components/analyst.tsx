@@ -60,9 +60,9 @@ export function Analyst({
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-surface shadow-[var(--shadow-card)] ring-1 ring-line">
+    <div className="overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-card)] ring-1 ring-line">
       <div className="flex items-center gap-3 border-b border-line px-5 py-4 sm:px-7">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-lime">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-surface-2 text-brand ring-1 ring-line">
           <Sparkles className="h-4 w-4" />
         </span>
         <div className="min-w-0">
@@ -96,7 +96,7 @@ export function Analyst({
 
         {turns.map((t, i) => (
           <div key={i} className="space-y-3">
-            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-[15px] text-white">
+            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-surface-2 px-4 py-2.5 text-[15px] text-ink ring-1 ring-line">
               {t.question}
             </p>
             {!t.response && !t.error && (
@@ -182,7 +182,7 @@ export function Analyst({
               type="submit"
               aria-label="Preguntar"
               disabled={busy || question.trim().length < 2}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-white transition hover:bg-brand-ink disabled:opacity-40"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-bg transition hover:bg-brand-ink disabled:opacity-40"
             >
               {busy ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" />

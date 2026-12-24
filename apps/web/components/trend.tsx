@@ -47,7 +47,7 @@ export function Trend({ points }: { points: readonly Point[] }) {
                 width={bw}
                 y={Math.min(y(rev), zero)}
                 height={Math.abs(y(rev) - zero)}
-                fill="var(--bg-2)"
+                fill="var(--surface-2)"
                 rx="0.6"
               />
               <rect
@@ -80,7 +80,7 @@ export function Trend({ points }: { points: readonly Point[] }) {
       </figcaption>
       <p className="mt-3 flex gap-4 text-xs text-ink-3">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-bg-2 ring-1 ring-ink-4" /> ingresos
+          <span className="h-2.5 w-2.5 rounded-sm bg-surface-2 ring-1 ring-ink-4" /> ingresos
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-brand" /> ganancia neta
