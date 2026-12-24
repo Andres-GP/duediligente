@@ -68,6 +68,19 @@ pnpm --filter @duediligente/evals eval:retrieval
 GEMINI_API_KEY=... pnpm --filter @duediligente/evals eval:answers
 ```
 
+## Observability
+
+Each question to the analyst becomes one trace in a self-hosted
+[Langfuse](https://langfuse.com) on Oracle Cloud's free tier
+([faro](https://github.com/Andres-GP/faro)): the agent span, every model call
+with tokens and latency, each tool call with its arguments, and a `grounded`
+score from the guardrail. It goes out as OpenTelemetry spans after the response
+is sent, with a 3 second timeout, so a slow or missing Langfuse never touches a
+request.
+
+Set `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and
+`LANGFUSE_PROJECT_ID` to turn it on. Without them nothing is sent.
+
 ## Data
 
 - Financial statements: Supersociedades on datos.gov.co, datasets `pfdp-zks5` (balance sheet), `prwj-nzxa` (income) and `ctcp-462n` (cash flow), read live.
