@@ -7,22 +7,58 @@ import {
   ratios,
   type Filing,
   type Level,
+  type LineName,
   type RatioName,
 } from "@duediligente/core";
+import {
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowUpRight,
+  ChartColumn,
+  CircleAlert,
+  CircleCheck,
+  Eye,
+  FileText,
+  Sigma,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Analyst } from "@/components/analyst";
 import { Trend } from "@/components/trend";
 import { getData } from "@/lib/server/data";
+import { initials, titleCase } from "@/lib/text";
 
 export const revalidate = 86400;
 
 type Params = Promise<{ nit: string }>;
 
-const LEVEL: Record<Level, { label: string; className: string }> = {
-  good: { label: "Se ve sana", className: "bg-good/10 text-good border-good/30" },
-  watch: { label: "Para vigilar", className: "bg-watch/10 text-watch border-watch/30" },
-  alert: { label: "Con alertas", className: "bg-alert/10 text-alert border-alert/30" },
+const LEVEL: Record<
+  Level,
+  { label: string; tone: string; soft: string; icon: LucideIcon; summary: string }
+> = {
+  good: {
+    label: "Se ve sana",
+    tone: "text-good",
+    soft: "bg-good-soft",
+    icon: CircleCheck,
+    summary: "No vemos alertas importantes en su último cierre.",
+  },
+  watch: {
+    label: "Para vigilar",
+    tone: "text-watch",
+    soft: "bg-watch-soft",
+    icon: Eye,
+    summary: "Hay cosas que conviene mirar con calma antes de comprometerse.",
+  },
+  alert: {
+    label: "Con alertas",
+    tone: "text-alert",
+    soft: "bg-alert-soft",
+    icon: CircleAlert,
+    summary: "Tiene señales serias. Pide garantías o revisa a fondo antes de dar crédito.",
+  },
 };
 
 async function load(nit: string) {
@@ -37,7 +73,9 @@ async function load(nit: string) {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { nit } = await params;
   const company = getData().index.byNit(nit);
-  return { title: company ? `${company.name} · DueDiligente` : "Empresa · DueDiligente" };
+  return {
+    title: company ? `${titleCase(company.name)} · DueDiligente` : "Empresa · DueDiligente",
+  };
 }
 
 function cell(f: Filing, name: RatioName): string {
@@ -48,97 +86,189 @@ function cell(f: Filing, name: RatioName): string {
     : `${r.value.toLocaleString("es-CO")}x`;
 }
 
+function Change({ value }: { value: number | null }) {
+  if (value === null) return null;
+  const up = value >= 0;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium ${up ? "bg-good-soft text-good" : "bg-alert-soft text-alert"}`}
+    >
+      <Icon className="h-3 w-3" />
+      {up ? "+" : ""}
+      {value.toLocaleString("es-CO")} %
+    </span>
+  );
+}
+
 export default async function CompanyPage({ params }: { params: Params }) {
   const { nit } = await params;
   const found = await load(nit);
   if (!found) notFound();
   const { profile, filings, company } = found;
-  const name = profile?.name ?? company?.name ?? `NIT ${nit}`;
+  const rawName = profile?.name ?? company?.name ?? `NIT ${nit}`;
+  const name = titleCase(rawName);
   const health = assess(filings, profile);
   const recent = filings.slice(0, 3);
   const last = filings[0];
+  const prev = filings[1];
   const level = LEVEL[health.level];
+  const LevelIcon = level.icon;
+  const tally = (l: Level) => health.signals.filter((s) => s.level === l).length;
+  const city = company ? titleCase(cityName(company.city, company.department)) : null;
+  const sector = profile?.ciiu ?? company?.sector ?? null;
+  const status = profile?.status ?? company?.status ?? null;
+
+  const kpis: { label: string; line: LineName }[] = [
+    { label: "Ingresos", line: "revenue" },
+    { label: "Ganancia neta", line: "netIncome" },
+    { label: "Activos", line: "totalAssets" },
+    { label: "Patrimonio", line: "equity" },
+  ];
 
   return (
-    <main className="mx-auto max-w-6xl px-5 pt-10">
-      <div className="flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0">
-          <p className="font-mono text-xs text-fg-3">NIT {nit}</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
-            {name}
-          </h1>
-          <p className="mt-3 text-fg-2">
-            {[
-              company && cityName(company.city, company.department).toUpperCase(),
-              profile?.ciiu ?? company?.sector,
-              profile?.status ?? company?.status,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+    <main className="mx-auto max-w-6xl px-5 pt-8">
+      <Link
+        href="/#buscar"
+        className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Buscar otra empresa
+      </Link>
+
+      <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_360px]">
+        <div className="flex items-start gap-5 rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-8">
+          <span className="hidden h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand font-display text-xl font-semibold text-white sm:grid">
+            {initials(rawName)}
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-[40px] sm:leading-tight">
+              {name}
+            </h1>
+            <div className="mt-4 flex flex-wrap gap-2 text-sm">
+              <span className="rounded-full bg-bg-2 px-3 py-1 text-ink-2">NIT {nit}</span>
+              {city && <span className="rounded-full bg-bg-2 px-3 py-1 text-ink-2">{city}</span>}
+              {status && (
+                <span className="rounded-full bg-bg-2 px-3 py-1 text-ink-2">
+                  {titleCase(status)}
+                </span>
+              )}
+            </div>
+            {sector && <p className="mt-4 text-sm leading-relaxed text-ink-2">{sector}</p>}
+          </div>
         </div>
+
         {last && (
-          <div className={`rounded-2xl border px-5 py-4 ${level.className}`}>
-            <p className="font-mono text-[11px] tracking-[0.2em] uppercase opacity-80">
-              Cierre {last.cutoff.slice(0, 4)}
+          <div className={`rounded-3xl p-6 sm:p-8 ${level.soft}`}>
+            <p className="text-sm text-ink-2">Según el cierre {last.cutoff.slice(0, 4)}</p>
+            <p
+              className={`mt-2 flex items-center gap-2 font-display text-3xl font-semibold tracking-tight ${level.tone}`}
+            >
+              <LevelIcon className="h-7 w-7" />
+              {level.label}
             </p>
-            <p className="mt-1 text-2xl font-semibold">{level.label}</p>
+            <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{level.summary}</p>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium">
+              {tally("alert") > 0 && (
+                <span className="rounded-full bg-surface px-2.5 py-1 text-alert">
+                  {tally("alert")} {tally("alert") === 1 ? "alerta" : "alertas"}
+                </span>
+              )}
+              {tally("watch") > 0 && (
+                <span className="rounded-full bg-surface px-2.5 py-1 text-watch">
+                  {tally("watch")} para vigilar
+                </span>
+              )}
+              {tally("good") > 0 && (
+                <span className="rounded-full bg-surface px-2.5 py-1 text-good">
+                  {tally("good")} a favor
+                </span>
+              )}
+            </div>
           </div>
         )}
       </div>
 
       {!last ? (
-        <p className="mt-10 rounded-2xl border border-line p-6 text-fg-2">
-          No hay estados financieros de fin de año en los últimos seis años para esta empresa.
-        </p>
+        <div className="mt-6 rounded-3xl bg-surface p-8 text-center shadow-[var(--shadow-card)] ring-1 ring-line">
+          <p className="font-medium">Sin estados financieros recientes</p>
+          <p className="mt-1 text-ink-2">
+            Esta empresa no ha reportado cierres de fin de año en los últimos seis años.
+          </p>
+        </div>
       ) : (
         <>
-          <section className="mt-10 grid gap-3 sm:grid-cols-4">
-            {[
-              ["Ingresos", last.lines.revenue],
-              ["Ganancia neta", last.lines.netIncome],
-              ["Activos", last.lines.totalAssets],
-              ["Patrimonio", last.lines.equity],
-            ].map(([label, v]) => (
-              <div key={label as string} className="rounded-2xl border border-line bg-panel p-5">
-                <p className="text-xs text-fg-3">{label as string}</p>
-                <p
-                  className={`mt-1 text-2xl font-semibold tracking-tight tabular ${typeof v === "object" && v.value < 0 ? "text-alert" : ""}`}
+          <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {kpis.map(({ label, line }) => {
+              const v = last.lines[line];
+              return (
+                <div
+                  key={line}
+                  className="rounded-3xl bg-surface p-5 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-6"
                 >
-                  {typeof v === "object" ? formatCop(v.value) : "—"}
-                </p>
-                {typeof v === "object" && (
-                  <p className="mt-1 font-mono text-[10px] text-fg-3">radicado {v.filing}</p>
-                )}
-              </div>
-            ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm text-ink-3">{label}</p>
+                    <Change value={growth(last, prev, line)} />
+                  </div>
+                  <p
+                    className={`mt-2 text-2xl font-semibold tracking-tight sm:text-[28px] ${v && v.value < 0 ? "text-alert" : ""}`}
+                  >
+                    {v ? formatCop(v.value) : "—"}
+                  </p>
+                  {v && (
+                    <p
+                      className="mt-1.5 truncate text-xs text-ink-3"
+                      title="Radicado en Supersociedades"
+                    >
+                      Radicado {v.filing}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </section>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-            <section className="rounded-3xl border border-line bg-panel p-6">
-              <p className="font-mono text-[11px] tracking-[0.2em] text-fg-3 uppercase">Señales</p>
+          <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_1.15fr]">
+            <section className="rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
+              <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-bg-2 text-ink-2">
+                  <CircleAlert className="h-4 w-4" />
+                </span>
+                Lo que hay que saber
+              </h2>
               {health.signals.length === 0 ? (
-                <p className="mt-4 text-fg-2">Sin señales destacadas con los datos disponibles.</p>
+                <p className="mt-5 text-ink-2">Sin señales destacadas con los datos disponibles.</p>
               ) : (
-                <ul className="mt-4 space-y-3">
-                  {health.signals.map((s) => (
-                    <li key={s.id} className="flex gap-3">
-                      <span
-                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${s.level === "good" ? "bg-good" : s.level === "watch" ? "bg-watch" : "bg-alert"}`}
-                      />
-                      <div>
-                        <p className="font-medium">{s.title}</p>
-                        <p className="text-sm text-fg-2">{s.detail}</p>
-                      </div>
-                    </li>
-                  ))}
+                <ul className="mt-5 space-y-2.5">
+                  {[...health.signals]
+                    .sort(
+                      (a, b) =>
+                        ["alert", "watch", "good"].indexOf(a.level) -
+                        ["alert", "watch", "good"].indexOf(b.level),
+                    )
+                    .map((s) => {
+                      const L = LEVEL[s.level];
+                      const Icon = L.icon;
+                      return (
+                        <li key={s.id} className={`flex gap-3 rounded-2xl p-4 ${L.soft}`}>
+                          <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${L.tone}`} />
+                          <div className="min-w-0">
+                            <p className="font-medium">{s.title}</p>
+                            <p className="mt-0.5 text-sm leading-relaxed text-ink-2">{s.detail}</p>
+                          </div>
+                        </li>
+                      );
+                    })}
                 </ul>
               )}
             </section>
-            <section className="rounded-3xl border border-line bg-panel p-6">
-              <p className="font-mono text-[11px] tracking-[0.2em] text-fg-3 uppercase">
-                Ingresos y ganancia por año
-              </p>
+            <section className="rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
+              <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-bg-2 text-ink-2">
+                  <ChartColumn className="h-4 w-4" />
+                </span>
+                Ingresos y ganancia, año a año
+              </h2>
               <Trend
                 points={[...filings].reverse().map((f, i, arr) => ({
                   year: f.cutoff.slice(0, 4),
@@ -150,46 +280,61 @@ export default async function CompanyPage({ params }: { params: Params }) {
             </section>
           </div>
 
-          <section className="mt-6 overflow-x-auto rounded-3xl border border-line bg-panel p-6">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-fg-3 uppercase">
-              Ratios, con su fórmula y fuente
-            </p>
-            <table className="mt-4 w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b border-line-2 text-left text-fg-3">
-                  <th className="py-3 pr-4 font-normal">Ratio</th>
-                  {recent.map((f) => (
-                    <th key={f.cutoff} className="py-3 pr-4 text-right font-normal">
-                      <span className="block text-fg">{f.cutoff.slice(0, 4)}</span>
-                      <span className="font-mono text-[10px]">{f.filing}</span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(Object.keys(RATIOS) as RatioName[]).map((r) => (
-                  <tr key={r} className="border-b border-line last:border-0">
-                    <td className="py-3 pr-4">
-                      <span className="block">{RATIOS[r].label}</span>
-                      <span className="text-xs text-fg-3">{RATIOS[r].formula}</span>
-                    </td>
+          <section className="mt-5 rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-bg-2 text-ink-2">
+                  <Sigma className="h-4 w-4" />
+                </span>
+                Indicadores
+              </h2>
+              <p className="text-sm text-ink-3">Calculados con código, con la fórmula a la vista</p>
+            </div>
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[620px] text-sm">
+                <thead>
+                  <tr className="text-left text-ink-3">
+                    <th className="pb-3 font-normal">Indicador</th>
                     {recent.map((f) => (
-                      <td key={f.cutoff} className="py-3 pr-4 text-right font-mono tabular">
-                        {cell(f, r)}
-                      </td>
+                      <th key={f.cutoff} className="pb-3 pl-4 text-right font-normal">
+                        <span className="block font-medium text-ink">{f.cutoff.slice(0, 4)}</span>
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-4 text-xs text-fg-3">
-              Estados {last.entryPoint}. Cifras reportadas en miles de pesos y mostradas en pesos.
-            </p>
+                </thead>
+                <tbody className="divide-y divide-line border-t border-line">
+                  {(Object.keys(RATIOS) as RatioName[]).map((r) => (
+                    <tr key={r} className="hover:bg-bg">
+                      <td className="py-3.5 pr-4">
+                        <span className="block font-medium">{RATIOS[r].label}</span>
+                        <span className="text-xs text-ink-3">{RATIOS[r].formula}</span>
+                      </td>
+                      {recent.map((f) => (
+                        <td key={f.cutoff} className="py-3.5 pl-4 text-right font-mono tabular">
+                          {cell(f, r)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-xs text-ink-3">
+              {recent.map((f) => (
+                <span key={f.filing} className="inline-flex items-center gap-1.5">
+                  <FileText className="h-3.5 w-3.5" />
+                  {f.cutoff.slice(0, 4)}: radicado {f.filing}
+                </span>
+              ))}
+              <span>
+                Estados {last.entryPoint}. Reportados en miles de pesos, mostrados en pesos.
+              </span>
+            </div>
           </section>
         </>
       )}
 
-      <div className="mt-6">
+      <section className="mt-5">
         <Analyst
           enabled={Boolean(process.env.GEMINI_API_KEY)}
           intro={`Pregunta lo que quieras sobre ${name}, o compárala con otras empresas.`}
@@ -199,7 +344,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
             `Compara ${name} con otras empresas de su sector`,
           ]}
         />
-      </div>
+      </section>
     </main>
   );
 }

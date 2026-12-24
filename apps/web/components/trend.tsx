@@ -30,7 +30,7 @@ export function Trend({ points }: { points: readonly Point[] }) {
           x2="100"
           y1={zero}
           y2={zero}
-          stroke="var(--line-2)"
+          stroke="var(--ink-4)"
           strokeWidth="0.3"
           vectorEffect="non-scaling-stroke"
         />
@@ -47,7 +47,7 @@ export function Trend({ points }: { points: readonly Point[] }) {
                 width={bw}
                 y={Math.min(y(rev), zero)}
                 height={Math.abs(y(rev) - zero)}
-                fill="rgb(233 240 235 / 0.14)"
+                fill="var(--bg-2)"
                 rx="0.6"
               />
               <rect
@@ -55,7 +55,7 @@ export function Trend({ points }: { points: readonly Point[] }) {
                 width={bw * 0.5}
                 y={Math.min(y(net), zero)}
                 height={Math.max(0.5, Math.abs(y(net) - zero))}
-                fill={net < 0 ? "var(--alert)" : "var(--good)"}
+                fill={net < 0 ? "var(--alert)" : "var(--brand)"}
                 rx="0.4"
               />
             </g>
@@ -63,7 +63,7 @@ export function Trend({ points }: { points: readonly Point[] }) {
         })}
       </svg>
       <figcaption
-        className="mt-1 grid font-mono text-[10px] text-fg-3"
+        className="mt-1 grid text-[11px] text-ink-3 tabular"
         style={{ gridTemplateColumns: `repeat(${String(points.length)}, 1fr)` }}
       >
         {points.map((p) => (
@@ -78,12 +78,12 @@ export function Trend({ points }: { points: readonly Point[] }) {
           </span>
         ))}
       </figcaption>
-      <p className="mt-3 flex gap-4 text-xs text-fg-3">
+      <p className="mt-3 flex gap-4 text-xs text-ink-3">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-fg/15" /> ingresos
+          <span className="h-2.5 w-2.5 rounded-sm bg-bg-2 ring-1 ring-ink-4" /> ingresos
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-good" /> ganancia neta
+          <span className="h-2.5 w-2.5 rounded-sm bg-brand" /> ganancia neta
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-alert" /> pérdida
