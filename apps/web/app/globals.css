@@ -90,10 +90,13 @@ body {
   color: var(--bg);
 }
 
-:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 3px;
-  border-radius: 6px;
+/* In the base layer so utilities like focus:outline-none on inputs inside a ringed box win. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
 }
 
 .tabular {
