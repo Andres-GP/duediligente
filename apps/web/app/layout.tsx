@@ -69,9 +69,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <CommandPalette />
         <footer className="mx-auto mt-28 max-w-6xl px-5 pb-12">
           <div className="flex flex-col gap-6 border-t border-line pt-8 text-sm text-ink-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5 text-ink">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ink">
               <Logo />
               <span className="font-display font-semibold">DueDiligente</span>
+              <span className="text-ink-3">
+                · hecho por{" "}
+                <a
+                  className="text-ink-2 underline underline-offset-4 hover:text-ink"
+                  href="https://portafolio-coral-eta.vercel.app"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Andrés García
+                </a>{" "}
+                en Bogotá
+              </span>
             </div>
             <div className="flex flex-wrap gap-5">
               <a
