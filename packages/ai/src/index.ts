@@ -19,7 +19,18 @@ export {
   type GeminiEmbedModels,
 } from "./embed.js";
 export { isTransient, withRetry, type RetryOptions } from "./retry.js";
-export { Tracer, type Prices, type Span, type TraceSummary } from "./trace.js";
+export { Tracer, type Prices, type Span, type TraceSummary, type TracerOptions } from "./trace.js";
+export {
+  exportTrace,
+  langfuseConfig,
+  toOtlp,
+  type ExportOptions,
+  type ExportResult,
+  type LangfuseConfig,
+  type TraceExport,
+  type TraceScore,
+  type TraceStep,
+} from "./langfuse.js";
 export {
   filingsIn,
   numbersIn,
