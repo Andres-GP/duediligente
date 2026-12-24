@@ -69,24 +69,26 @@ export function Explorer({ counts, total }: { counts: Record<string, number>; to
   const place = result?.filters.city ?? result?.filters.department;
 
   return (
-    <section
-      id="buscar"
-      className="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-5 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-12"
-    >
-      <div>
-        <p className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-[13px] text-ink-2 ring-1 ring-line">
-          <span className="h-1.5 w-1.5 rounded-full bg-good" />
-          {total.toLocaleString("es-CO")} empresas colombianas, datos oficiales
+    <section id="buscar" className="relative scroll-mt-20 overflow-hidden pb-36">
+      {/* The galaxy is the backdrop: every company is a point, a search lights up its sectors. */}
+      <div className="pointer-events-none absolute inset-x-0 top-[280px] h-[560px] opacity-70 [mask-image:radial-gradient(ellipse_at_50%_40%,black_30%,transparent_72%)]">
+        <Galaxy counts={counts} highlight={lit} />
+      </div>
+      <div className="relative mx-auto max-w-3xl px-5 pt-16 pb-6 text-center sm:pt-24">
+        <p className="mono inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-[12px] text-ink-2 ring-1 ring-line backdrop-blur">
+          <span className="h-1.5 w-1.5 rounded-full bg-brand shadow-[0_0_8px_var(--brand)]" />
+          {total.toLocaleString("es-CO")} empresas · datos oficiales
         </p>
-        <h1 className="mt-6 text-[42px] leading-[1.04] font-semibold tracking-[-0.035em] text-balance sm:text-[58px]">
+        <h1 className="mt-6 text-[40px] leading-[1.03] font-semibold tracking-[-0.04em] text-balance sm:text-[60px]">
           Revisa a cualquier empresa antes de hacer negocios con ella.
         </h1>
-        <p className="mt-5 max-w-lg text-lg leading-relaxed text-pretty text-ink-2">
+        <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-pretty text-ink-2">
           Liquidez, deuda, márgenes y alertas de las sociedades que reportan a Supersociedades.
           Gratis, en español y con la fuente de cada número.
         </p>
-
-        <div className="relative mt-8">
+      </div>
+      <div className="relative mx-auto max-w-2xl px-5 text-left">
+        <div className="relative mt-4">
           <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 shadow-[var(--shadow-lift)] ring-1 ring-ink-4 focus-within:ring-2 focus-within:ring-brand">
             {loading ? (
               <LoaderCircle className="h-5 w-5 shrink-0 animate-spin text-ink-3" />
@@ -123,7 +125,7 @@ export function Explorer({ counts, total }: { counts: Record<string, number>; to
           </div>
 
           {!result && !error && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
               <span className="text-ink-3">Prueba con</span>
               {EXAMPLES.map((e) => (
                 <button
@@ -191,34 +193,19 @@ export function Explorer({ counts, total }: { counts: Record<string, number>; to
           )}
         </div>
       </div>
-
-      <div className="relative hidden lg:block">
-        <div className="sticky top-24 overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-card)] ring-1 ring-line">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3.5 text-sm">
-            <span className="font-medium">Todas las empresas, por sector</span>
-            <span className="text-ink-3">un punto, una empresa</span>
-          </div>
-          <div className="h-[420px] bg-[radial-gradient(circle_at_50%_40%,var(--brand-soft),transparent_70%)]">
-            <Galaxy counts={counts} highlight={lit} />
-          </div>
-          <div className="flex min-h-14 flex-wrap items-center gap-1.5 border-t border-line px-5 py-3 text-xs">
-            {lit.length > 0 ? (
-              lit.map((s) => (
-                <span
-                  key={s}
-                  className="rounded-full bg-brand px-2.5 py-0.5 font-medium text-white"
-                >
-                  {SECTIONS[s] ?? s}
-                </span>
-              ))
-            ) : (
-              <span className="text-ink-3">
-                Busca algo y se iluminan los sectores de los resultados.
-              </span>
-            )}
-          </div>
+      {lit.length > 0 && (
+        <div className="relative mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-center gap-1.5 px-5 text-xs">
+          <span className="text-ink-3">Sectores encontrados:</span>
+          {lit.map((x) => (
+            <span
+              key={x}
+              className="rounded-full bg-brand-soft px-2.5 py-0.5 font-medium text-brand ring-1 ring-brand/20"
+            >
+              {SECTIONS[x] ?? x}
+            </span>
+          ))}
         </div>
-      </div>
+      )}
     </section>
   );
 }

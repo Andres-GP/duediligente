@@ -19,9 +19,9 @@ function rng(seed: number): () => number {
   };
 }
 
-const BASE = new THREE.Color("#7fa294");
-const LIT = new THREE.Color("#0e5a3d");
-const DIM = new THREE.Color("#d9e2dd");
+const BASE = new THREE.Color("#46564e");
+const LIT = new THREE.Color("#c8f135");
+const DIM = new THREE.Color("#1f2724");
 
 export function Galaxy({
   counts,
@@ -77,8 +77,10 @@ export function Galaxy({
       size: 0.06,
       vertexColors: true,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.9,
       depthWrite: false,
+      // Glow on a dark sky.
+      blending: THREE.AdditiveBlending,
     });
     const points = new THREE.Points(geometry, material);
     scene.add(points);

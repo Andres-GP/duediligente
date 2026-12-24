@@ -1,17 +1,11 @@
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CommandButton, CommandPalette } from "@/components/command";
 import { GithubIcon } from "@/components/icons";
 import "./globals.css";
-
-const display = Schibsted_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-schibsted",
-  display: "swap",
-});
 
 const title = "DueDiligente · Revisa a una empresa antes de hacer negocios con ella";
 const description =
@@ -25,19 +19,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
 };
 
-export const viewport: Viewport = { themeColor: "#fafaf7" };
+export const viewport: Viewport = { themeColor: "#0a0c0b", colorScheme: "dark" };
 
 const REPO = "https://github.com/Andres-GP/duediligente";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="es-CO"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable}`}
-    >
+    <html lang="es-CO" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="min-h-dvh overflow-x-clip">
         <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
-          <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+          <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-5">
             <Link
               href="/"
               className="flex items-center gap-2.5 font-display text-[17px] font-semibold tracking-tight"
@@ -46,9 +37,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               DueDiligente
             </Link>
             <div className="hidden items-center gap-1 text-sm text-ink-2 md:flex">
-              <Link className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/#buscar">
-                Buscar
-              </Link>
               <Link className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/#ficha">
                 Qué incluye
               </Link>
@@ -60,22 +48,25 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </Link>
             </div>
             <div className="flex items-center gap-2">
+              <CommandButton />
               <a
                 href={REPO}
-                className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-2 hover:bg-ink/5 hover:text-ink sm:flex"
+                aria-label="Código en GitHub"
+                className="hidden h-9 w-9 place-items-center rounded-lg text-ink-2 hover:bg-ink/5 hover:text-ink sm:grid"
               >
-                <GithubIcon className="h-4 w-4" /> Código
+                <GithubIcon className="h-4 w-4" />
               </a>
               <Link
                 href="/#analista"
-                className="inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-sm font-medium text-white hover:bg-brand-ink"
+                className="hidden h-9 items-center rounded-lg bg-brand px-3.5 text-sm font-medium text-bg hover:bg-brand-ink sm:inline-flex"
               >
-                Preguntar al analista
+                Analista
               </Link>
             </div>
           </nav>
         </header>
         {children}
+        <CommandPalette />
         <footer className="mx-auto mt-28 max-w-6xl px-5 pb-12">
           <div className="flex flex-col gap-6 border-t border-line pt-8 text-sm text-ink-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5 text-ink">
@@ -108,11 +99,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 function Logo() {
   return (
-    <span className="relative grid h-7 w-7 place-items-center rounded-lg bg-brand" aria-hidden>
+    <span
+      className="relative grid h-7 w-7 place-items-center rounded-lg bg-surface-2 ring-1 ring-line"
+      aria-hidden
+    >
       <span className="flex items-end gap-[2px]">
-        <span className="h-2 w-[3px] rounded-[1px] bg-white/70" />
-        <span className="h-3 w-[3px] rounded-[1px] bg-white/85" />
-        <span className="h-[14px] w-[3px] rounded-[1px] bg-lime" />
+        <span className="h-2 w-[3px] rounded-[1px] bg-brand/50" />
+        <span className="h-3 w-[3px] rounded-[1px] bg-brand/75" />
+        <span className="h-[14px] w-[3px] rounded-[1px] bg-brand" />
       </span>
     </span>
   );
