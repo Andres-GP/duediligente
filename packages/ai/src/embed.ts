@@ -47,7 +47,7 @@ export class GeminiEmbedder implements Embedder {
   }) {
     this.model = options.model ?? GEMINI_EMBED_MODEL;
     this.dimensions = options.dimensions ?? 256;
-    this.#models = options.models ?? new GoogleGenAI({ apiKey: options.apiKey }).models;
+    this.#models = options.models ?? new GoogleGenAI({ apiKey: options.apiKey.trim() }).models;
   }
 
   async embed(texts: readonly string[], task: EmbedTask): Promise<number[][]> {
