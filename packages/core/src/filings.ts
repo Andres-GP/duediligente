@@ -99,11 +99,15 @@ export function number(text: string | undefined): number | null {
 }
 
 interface Draft {
+  entry: string;
   filing: string;
   lines: Partial<Record<LineName, Value>>;
 }
 
-/** Group long-format rows into one filing per year-end, keeping the best entry point. */
+/**
+ * Group long-format rows into one filing per year-end, keeping the best entry point. A company
+ * can file the same year twice (a correction): filings are never mixed, and the newest wins.
+ */
 export function toFilings(rows: readonly Row[]): Filing[] {
   const byCutoff = new Map<string, Map<string, Draft>>();
   for (const r of rows) {
@@ -115,25 +119,28 @@ export function toFilings(rows: readonly Row[]): Filing[] {
     const value = number(r.valor);
     if (!line || value === null) continue;
     const entry = r.punto_entrada ?? "";
+    const filing = r.numero_radicado ?? "";
+    const id = `${entry}|${filing}`;
     const perEntry = byCutoff.get(cutoff) ?? new Map<string, Draft>();
-    const f: Draft = perEntry.get(entry) ?? { filing: r.numero_radicado ?? "", lines: {} };
-    f.lines[line] ??= { value, concept: LINES[line].label, filing: r.numero_radicado ?? f.filing };
-    perEntry.set(entry, f);
+    const f: Draft = perEntry.get(id) ?? { entry, filing, lines: {} };
+    f.lines[line] ??= { value, concept: LINES[line].label, filing };
+    perEntry.set(id, f);
     byCutoff.set(cutoff, perEntry);
   }
   const out: Filing[] = [];
   for (const [cutoff, perEntry] of byCutoff) {
-    const best = [...perEntry.entries()].sort(
+    const best = [...perEntry.values()].sort(
       (a, b) =>
-        entryRank(a[0]) - entryRank(b[0]) ||
-        Object.keys(b[1].lines).length - Object.keys(a[1].lines).length,
+        entryRank(a.entry) - entryRank(b.entry) ||
+        Object.keys(b.lines).length - Object.keys(a.lines).length ||
+        b.filing.localeCompare(a.filing),
     )[0];
     if (!best) continue;
     out.push({
       cutoff,
-      filing: best[1].filing,
-      entryPoint: best[0].replace(/^\d+\s*/, ""),
-      lines: best[1].lines,
+      filing: best.filing,
+      entryPoint: best.entry.replace(/^\d+\s*/, ""),
+      lines: best.lines,
     });
   }
   return out.sort((a, b) => b.cutoff.localeCompare(a.cutoff));

@@ -36,16 +36,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Logo />
               DueDiligente
             </Link>
+            {/* Native anchors: next/link ignores a second click on the current hash. */}
             <div className="hidden items-center gap-1 text-sm text-ink-2 md:flex">
-              <Link className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/#ficha">
+              <a className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/#ficha">
                 Qué incluye
-              </Link>
-              <Link
-                className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink"
-                href="/#preguntas"
-              >
+              </a>
+              <a className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/#preguntas">
                 Preguntas
-              </Link>
+              </a>
             </div>
             <div className="flex items-center gap-2">
               <CommandButton />
@@ -56,12 +54,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               >
                 <GithubIcon className="h-4 w-4" />
               </a>
-              <Link
+              <a
                 href="/#analista"
                 className="hidden h-9 items-center rounded-lg bg-brand px-3.5 text-sm font-medium text-bg hover:bg-brand-ink sm:inline-flex"
               >
                 Analista
-              </Link>
+              </a>
             </div>
           </nav>
         </header>

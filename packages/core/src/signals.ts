@@ -1,5 +1,5 @@
 import type { Filing, Profile } from "./filings.js";
-import { growth, ratios } from "./ratios.js";
+import { consecutive, growth, ratios } from "./ratios.js";
 
 /**
  * Plain risk signals with fixed, documented thresholds. They describe the
@@ -26,10 +26,17 @@ function pct(n: number): string {
   return `${n.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`;
 }
 
+function times(n: number): string {
+  return n.toLocaleString("es-CO", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+}
+
 export function assess(filings: readonly Filing[], profile: Profile | null): Health {
-  const [last, prev, prev2] = filings;
+  const last = filings[0];
   const signals: Signal[] = [];
   if (!last) return { signals, level: "watch" };
+  // "Two years in a row" needs filings for consecutive years.
+  const prev = consecutive(last, filings[1]) ? filings[1] : undefined;
+  const prev2 = prev && consecutive(prev, filings[2]) ? filings[2] : undefined;
   const at = (f: Filing) => ({ filing: f.filing, cutoff: f.cutoff });
   const r = new Map(ratios(last).map((x) => [x.name, x.value]));
   const equity = last.lines.equity?.value;
@@ -50,7 +57,7 @@ export function assess(filings: readonly Filing[], profile: Profile | null): Hea
         id: "low-liquidity",
         level: cr < 0.7 ? "alert" : "watch",
         title: "Liquidez corriente menor a 1",
-        detail: `Por cada peso que debe a corto plazo tiene ${cr.toFixed(2)} en activos corrientes.`,
+        detail: `Por cada peso que debe a corto plazo tiene ${times(cr)} en activos corrientes.`,
         ...at(last),
       });
     else if (cr >= 1.5)
@@ -58,7 +65,7 @@ export function assess(filings: readonly Filing[], profile: Profile | null): Hea
         id: "liquidity-ok",
         level: "good",
         title: "Buena liquidez",
-        detail: `Cubre ${cr.toFixed(2)} veces sus deudas de corto plazo.`,
+        detail: `Cubre ${times(cr)} veces sus deudas de corto plazo.`,
         ...at(last),
       });
   }
@@ -121,8 +128,11 @@ export function assess(filings: readonly Filing[], profile: Profile | null): Hea
     signals.push({
       id: "interest-coverage",
       level: "watch",
-      title: "Apenas cubre sus intereses",
-      detail: `La utilidad operacional cubre ${cover.toFixed(2)} veces los costos financieros.`,
+      title: cover < 1 ? "No cubre sus intereses" : "Apenas cubre sus intereses",
+      detail:
+        cover < 0
+          ? "Su operación da pérdida, así que no alcanza a cubrir los costos financieros."
+          : `La utilidad operacional cubre ${times(cover)} veces los costos financieros.`,
       ...at(last),
     });
 
@@ -137,12 +147,13 @@ export function assess(filings: readonly Filing[], profile: Profile | null): Hea
     });
 
   const opinion = profile?.auditorOpinion?.toLowerCase() ?? "";
-  if (/salvedad|adversa|abstenci|negaci/.test(opinion))
+  // The source answers "01. ABSTENCIÓN DE OPINIÓN", "02. CON SALVEDAD", "03. LIMPIO" or "04. NEGATIVO".
+  if (/con salvedad|advers|abstenci|negativ/.test(opinion))
     signals.push({
       id: "auditor",
       level: "alert",
       title: "El revisor fiscal tiene reparos",
-      detail: `Opinión: ${profile?.auditorOpinion ?? ""}.`,
+      detail: `Opinión: ${opinion.replace(/^\d+\.\s*/, "")}.`,
       ...at(last),
     });
 

@@ -109,7 +109,7 @@ export function CommandPalette() {
         })
         .catch(() => undefined)
         .finally(() => {
-          setLoading(false);
+          if (!ctrl.signal.aborted) setLoading(false);
         });
     }, 160);
     return () => {
@@ -143,6 +143,15 @@ export function CommandPalette() {
   function go(item: Item | undefined) {
     if (!item) return;
     setOpen(false);
+    // The router ignores a push to the hash already in the URL, so scroll by hand on the home page.
+    const section =
+      item.kind === "action" && item.href.startsWith("/#") && window.location.pathname === "/"
+        ? document.getElementById(item.href.slice(2))
+        : null;
+    if (section) {
+      section.scrollIntoView();
+      return;
+    }
     router.push(item.kind === "company" ? `/empresa/${item.nit}` : item.href);
   }
 
@@ -285,6 +294,7 @@ export function CommandButton({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
+      aria-label="Buscar empresa"
       onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
       className={`flex h-9 items-center gap-2 rounded-lg bg-surface pr-1.5 pl-3 text-sm text-ink-3 ring-1 ring-line transition hover:text-ink-2 hover:ring-ink-4 ${className}`}
     >

@@ -133,8 +133,8 @@ export function round(value: number, unit: "x" | "%"): number {
 
 /**
  * Every ratio the filing has inputs for. A ratio is skipped when an input is
- * missing or its denominator is zero, and ROE is skipped on negative equity,
- * where it means nothing.
+ * missing or its denominator is zero. Ratios over equity are skipped when it is
+ * negative, where they mean nothing.
  */
 export function ratios(filing: Filing): Ratio[] {
   const out: Ratio[] = [];
@@ -152,7 +152,7 @@ export function ratios(filing: Filing): Ratio[] {
       values[n] = v.value;
     }
     if (!ok) continue;
-    if (name === "roe" && values.equity <= 0) continue;
+    if ((name === "roe" || name === "debtToEquity") && values.equity <= 0) continue;
     const value = def.compute(values);
     if (!Number.isFinite(value)) continue;
     out.push({
@@ -167,14 +167,23 @@ export function ratios(filing: Filing): Ratio[] {
   return out;
 }
 
-/** Year-over-year change of a line, in percent, between consecutive filings. */
+/** Whether `previous` closes exactly one year before `current`. Companies can skip years. */
+export function consecutive(current: Filing, previous: Filing | undefined): previous is Filing {
+  return (
+    previous !== undefined &&
+    Number(current.cutoff.slice(0, 4)) - Number(previous.cutoff.slice(0, 4)) === 1
+  );
+}
+
+/** Year-over-year change of a line, in percent. Null when the year before was not filed. */
 export function growth(
   current: Filing,
   previous: Filing | undefined,
   line: LineName,
 ): number | null {
+  if (!consecutive(current, previous)) return null;
   const a = current.lines[line]?.value;
-  const b = previous?.lines[line]?.value;
+  const b = previous.lines[line]?.value;
   if (a === undefined || b === undefined || b === 0) return null;
   return Math.round(((a - b) / Math.abs(b)) * 1000) / 10;
 }
