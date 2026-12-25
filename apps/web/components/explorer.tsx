@@ -17,7 +17,6 @@ export function Explorer({ counts, total }: { counts: Record<string, number>; to
   const [result, setResult] = useState<SearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const input = useRef<HTMLInputElement>(null);
 
   // "/" jumps to the search box, like most tools people already use.
@@ -37,31 +36,37 @@ export function Explorer({ counts, total }: { counts: Record<string, number>; to
   }, []);
 
   useEffect(() => {
-    clearTimeout(timer.current);
     const query = q.trim();
     if (query.length < 2) {
       setResult(null);
+      setError(null);
       setLoading(false);
       return;
     }
     setLoading(true);
-    timer.current = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(query)}`)
+    // Aborted on every keystroke, so a slow answer never replaces a newer one.
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: ctrl.signal })
         .then(async (res) => {
           const body = (await res.json()) as SearchResponse | { error: string };
-          if ("error" in body) throw new Error(body.error);
+          if ("error" in body) {
+            setError(body.error);
+            return;
+          }
           setError(null);
           setResult(body);
         })
-        .catch((e: unknown) => {
-          setError(e instanceof Error ? e.message : "No pudimos buscar. Intenta otra vez.");
+        .catch(() => {
+          if (!ctrl.signal.aborted) setError("No pudimos buscar. Intenta otra vez.");
         })
         .finally(() => {
-          setLoading(false);
+          if (!ctrl.signal.aborted) setLoading(false);
         });
     }, 200);
     return () => {
-      clearTimeout(timer.current);
+      clearTimeout(timer);
+      ctrl.abort();
     };
   }, [q]);
 

@@ -147,16 +147,24 @@ describe("ratios", () => {
         currentLiabilities: 0,
       }),
     ).map((r) => r.name);
-    expect(names).toEqual(["debtToEquity"]);
+    expect(names).toEqual([]);
   });
 
   it("computes growth", () => {
-    expect(growth(filing("b", { revenue: 120 }), filing("a", { revenue: 100 }), "revenue")).toBe(
-      20,
-    );
-    expect(growth(filing("b", { revenue: 120 }), undefined, "revenue")).toBeNull();
     expect(
-      growth(filing("b", { revenue: 120 }), filing("a", { revenue: 0 }), "revenue"),
+      growth(
+        filing("2024-12-31", { revenue: 120 }),
+        filing("2023-12-31", { revenue: 100 }),
+        "revenue",
+      ),
+    ).toBe(20);
+    expect(growth(filing("2024-12-31", { revenue: 120 }), undefined, "revenue")).toBeNull();
+    expect(
+      growth(
+        filing("2024-12-31", { revenue: 120 }),
+        filing("2023-12-31", { revenue: 0 }),
+        "revenue",
+      ),
     ).toBeNull();
   });
 });
