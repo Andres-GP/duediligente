@@ -14,3 +14,6 @@ data/raw/
 
 # Copied from packages/core at build time
 apps/web/data/
+
+# Written by `next dev` for coding agents
+apps/web/AGENTS.md
