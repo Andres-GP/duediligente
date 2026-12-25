@@ -124,7 +124,11 @@ export async function runAgent(
     { role: "user", text: question },
   ];
   const steps: AgentStep[] = [];
-  const numbers = new Set<number>();
+  // Numbers the person wrote ("90 días") may be repeated back to them.
+  const numbers = numbersIn([
+    question,
+    ...(options.history ?? []).flatMap((h) => (h.role === "user" ? [h.text] : [])),
+  ]);
   const filings = new Set<string>();
   let retried = false;
 

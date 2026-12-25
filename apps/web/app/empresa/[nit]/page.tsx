@@ -129,7 +129,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-8">
-      <Remember nit={nit} name={rawName} city={company?.city ?? ""} />
+      <Remember nit={nit} name={rawName} city={city ?? ""} />
       <Link
         href="/#buscar"
         className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
