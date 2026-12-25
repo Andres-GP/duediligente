@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.5] - 2026-12-25
+
+### Fixed
+
+- Adverse auditor opinions ("04. NEGATIVO") now raise an alert. They were ignored.
+- When a company files the same year twice, the newest filing is used and the two are never mixed.
+- Growth and "two years in a row" signals only compare consecutive years.
+- Leverage is not shown over negative equity, and negative interest coverage is explained in words.
+- The number check accepts figures from the question ("90 días") and negative figures.
+- Follow-up questions work after a very long answer.
+- A slow search no longer replaces the results of a newer one.
+- Section links and the command palette work again when the URL already has that section.
+- Company names keep legal forms in capitals ("S.C.A", "SAS").
+- A clear message with a retry button when datos.gov.co does not answer.
+- Headings in the analyst's answers are rendered instead of showing the marks.
+
 ## [0.4.4] - 2026-12-24
 
 ### Fixed
