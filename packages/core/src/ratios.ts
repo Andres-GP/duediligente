@@ -18,22 +18,26 @@ export type RatioName =
   | "roa"
   | "roe"
   | "interestCoverage"
-  | "operatingCashFlowToLiabilities";
+  | "operatingCashFlowToLiabilities"
+  | "payableDays"
+  | "receivableDays";
+
+export type Unit = "x" | "%" | "d";
 
 export interface Ratio {
   readonly name: RatioName;
   readonly label: string;
   readonly formula: string;
   readonly value: number;
-  /** "x" for multiples, "%" for percentages. */
-  readonly unit: "x" | "%";
+  /** "x" for multiples, "%" for percentages, "d" for days. */
+  readonly unit: Unit;
   readonly inputs: Partial<Record<LineName, Value>>;
 }
 
 interface Def {
   readonly label: string;
   readonly formula: string;
-  readonly unit: "x" | "%";
+  readonly unit: Unit;
   readonly needs: readonly LineName[];
   readonly compute: (v: Record<LineName, number>) => number;
 }
@@ -123,11 +127,25 @@ export const RATIOS: Record<RatioName, Def> = {
     needs: ["operatingCashFlow", "currentLiabilities"],
     compute: (v) => v.operatingCashFlow / v.currentLiabilities,
   },
+  payableDays: {
+    label: "Cuentas por pagar, en días de costo",
+    formula: "Cuentas por pagar ÷ Costo de ventas × 365",
+    unit: "d",
+    needs: ["payables", "costOfSales"],
+    compute: (v) => (v.payables / v.costOfSales) * 365,
+  },
+  receivableDays: {
+    label: "Cuentas por cobrar, en días de venta",
+    formula: "Cuentas por cobrar ÷ Ingresos × 365",
+    unit: "d",
+    needs: ["receivables", "revenue"],
+    compute: (v) => (v.receivables / v.revenue) * 365,
+  },
 };
 
-/** Round for display and for grounding checks: 2 decimals for multiples, 1 for percentages. */
-export function round(value: number, unit: "x" | "%"): number {
-  const f = unit === "x" ? 100 : 10;
+/** Round for display and for grounding checks: 2 decimals for multiples, 1 for percentages, none for days. */
+export function round(value: number, unit: Unit): number {
+  const f = unit === "x" ? 100 : unit === "%" ? 10 : 1;
   return Math.round(value * f) / f;
 }
 
@@ -152,6 +170,11 @@ export function ratios(filing: Filing): Ratio[] {
       values[n] = v.value;
     }
     if (!ok) continue;
+    // A holding with almost no sales would "pay" in thousands of days: the ratio says nothing there.
+    if (def.unit === "d") {
+      const days = def.compute(values);
+      if (!(days >= 0 && days <= 730)) continue;
+    }
     if ((name === "roe" || name === "debtToEquity") && values.equity <= 0) continue;
     const value = def.compute(values);
     if (!Number.isFinite(value)) continue;

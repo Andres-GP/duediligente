@@ -175,6 +175,11 @@ export function toProfile(nit: string, rows: readonly Row[]): Profile | null {
   };
 }
 
+/** The source replaces accented letters with U+FFFD, but not in every year. */
+function spellings(label: string): string[] {
+  return [...new Set([label, label.replace(/[^\x20-\x7e]/g, "\uFFFD")])];
+}
+
 const NIT = /^\d{6,12}$/;
 
 export class Supersociedades {
@@ -195,6 +200,35 @@ export class Supersociedades {
       ),
     );
     return toFilings(parts.flat());
+  }
+
+  /** Filings of many companies in one round of queries, for checking a whole client list. */
+  async filingsOf(
+    nits: readonly string[],
+    sinceYear = new Date().getFullYear() - 3,
+  ): Promise<Map<string, Filing[]>> {
+    const bad = nits.find((n) => !NIT.test(n));
+    if (bad !== undefined) throw new Error(`invalid NIT: ${bad}`);
+    const out = new Map<string, Row[]>(nits.map((n) => [n, []]));
+    if (nits.length === 0) return new Map();
+    // Only the lines we use: a full set of statements for 50 companies is over 100,000 rows.
+    const wanted = (s: string) =>
+      Object.values(LINES)
+        .filter((l) => l.statement === s)
+        .flatMap((l) => spellings(l.label))
+        .map(literal)
+        .join(",");
+    const parts = await Promise.all(
+      (["balance", "income", "cashflow"] as const).map((s) =>
+        this.socrata.query(DATASETS[s], {
+          $select: "nit, numero_radicado, punto_entrada, fecha_corte, concepto, periodo, valor",
+          $where: `nit in (${nits.map(literal).join(",")}) AND fecha_corte >= ${literal(`${String(sinceYear)}-01-01T00:00:00.000`)} AND concepto in (${wanted(s)})`,
+          $limit: 50_000,
+        }),
+      ),
+    );
+    for (const r of parts.flat()) out.get(r.nit ?? "")?.push(r);
+    return new Map([...out].map(([n, rows]) => [n, toFilings(rows)]));
   }
 
   async profile(nit: string): Promise<Profile | null> {

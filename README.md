@@ -20,7 +20,10 @@ Before giving 90 days of credit to a client or signing with a supplier, small bu
 ## What it does
 
 - **Search** 44,499 companies by name, NIT, sector in plain words ("logística en Antioquia") or city. Typos are fine.
-- **Company report**: revenue, profit, assets and equity, 12 ratios with their formulas, a six-year trend and plain risk signals, each figure linked to its filing (_radicado_).
+- **Company report**: revenue, profit, assets and equity, 14 ratios with their formulas, a six-year trend and plain risk signals, each figure linked to its filing (_radicado_).
+- **Insolvency risk**, tested on real cases: how many companies with similar figures entered insolvency in the next two years, and why. Open proceedings come first.
+- **Check your whole client list**: paste up to 50 NITs at [`/cartera`](https://duediligente.vercel.app/cartera) and see who is insolvent or at risk, and what changed since last time.
+- **Sectors**: which ones have the most insolvencies, and how a company compares with its own.
 - **Ask the analyst**: _"¿Le darías crédito a 90 días a esta empresa?"_, _"Compara la liquidez de 3 empresas de logística en Antioquia"_. The answer cites the filing behind every number.
 
 ## How it works
@@ -67,6 +70,27 @@ The first run scored 84.5% on exact names. The eval exposed three bugs: city nam
 pnpm --filter @duediligente/evals eval:retrieval
 GEMINI_API_KEY=... pnpm --filter @duediligente/evals eval:answers
 ```
+
+## Insolvency model
+
+Supersociedades publishes the balance sheets and, every month, the list of companies in insolvency.
+Joining 47 of those lists with every year-end filing gives a labelled history: which companies went
+insolvent, and what their figures looked like before.
+
+| Filings of | Companies | Insolvent in 2 years | AUC, this model | AUC, Altman Z″ |
+| ---------- | --------- | -------------------- | --------------- | -------------- |
+| 2021       | 27,073    | 343                  | 0.828           | 0.749          |
+| 2022       | 29,066    | 459                  | 0.836           | 0.742          |
+| 2023       | 29,316    | 526                  | 0.851           | 0.751          |
+
+Each year is scored by a model trained only on outcomes known before it. Filings submitted late are
+left out, so the figures were public before the outcome. The riskiest 10% holds 51% of the cases.
+
+It is a scorecard: 15 indicators, each split in ranges that add or remove points, so every score can
+be explained. Boosted trees scored about 0.02 higher and could not say why.
+
+The code that scores is in [`risk.ts`](packages/core/src/risk.ts). The trained weights and the
+labelled dataset are not part of this repository; set `RISK_MODEL` to use your own.
 
 ## Observability
 

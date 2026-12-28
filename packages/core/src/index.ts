@@ -9,7 +9,34 @@ export {
   type Profile,
   type Value,
 } from "./filings.js";
-export { RATIOS, growth, ratios, round, type Ratio, type RatioName } from "./ratios.js";
+export {
+  division,
+  insolvencyRate,
+  place,
+  type BenchmarkFile,
+  type BenchmarkName,
+  type Place,
+  type SectorStats,
+} from "./benchmarks.js";
+export {
+  InsolvencyIndex,
+  PROCEEDINGS,
+  type InsolvencyCase,
+  type InsolvencyFile,
+  type Proceeding,
+} from "./insolvency.js";
+export { RATIOS, growth, ratios, round, type Ratio, type RatioName, type Unit } from "./ratios.js";
+export {
+  features,
+  risk,
+  score,
+  type Driver,
+  type Features,
+  type FeatureName,
+  type Risk,
+  type RiskGroup,
+  type RiskModel,
+} from "./risk.js";
 export {
   CompanyIndex,
   cityName,
@@ -30,5 +57,6 @@ export {
   type Row,
   type SocrataOptions,
 } from "./socrata.js";
+export { checkDigit, findNits } from "./nit.js";
 export { formatCop } from "./money.js";
 export { fold, repair } from "./text.js";

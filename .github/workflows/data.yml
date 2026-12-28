@@ -25,6 +25,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @duediligente/core index
+      - run: pnpm --filter @duediligente/core insolvency
       - run: pnpm --filter @duediligente/core embed
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
