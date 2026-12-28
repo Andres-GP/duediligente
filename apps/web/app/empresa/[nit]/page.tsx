@@ -1,4 +1,5 @@
 import {
+  PROCEEDINGS,
   RATIOS,
   cityName,
   assess,
@@ -19,6 +20,7 @@ import {
   CircleCheck,
   Eye,
   FileText,
+  Gavel,
   Sigma,
   type LucideIcon,
 } from "lucide-react";
@@ -27,8 +29,10 @@ import Link from "next/link";
 import { Remember } from "@/components/remember";
 import { notFound } from "next/navigation";
 import { Analyst } from "@/components/analyst";
+import { RiskCard, SectorCard } from "@/components/risk-card";
 import { Trend } from "@/components/trend";
-import { getData } from "@/lib/server/data";
+import { MONTHS } from "@/lib/divisions";
+import { getData, getInsolvencies } from "@/lib/server/data";
 import { initials, titleCase } from "@/lib/text";
 
 export const revalidate = 86400;
@@ -67,8 +71,11 @@ async function load(nit: string) {
   const data = getData();
   const [profile, filings] = await Promise.all([data.profile(nit), data.filings(nit)]);
   const company = data.index.byNit(nit);
-  if (!profile && filings.length === 0) return null;
-  return { profile, filings, company };
+  const insolvency = data.insolvency(nit);
+  if (!profile && filings.length === 0 && !insolvency) return null;
+  // Already in a proceeding: a forecast adds nothing.
+  const risk = insolvency?.current ? null : data.risk(filings);
+  return { profile, filings, company, insolvency, risk };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -79,12 +86,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
+/** "2024-03" is "marzo de 2024"; a bare year stays as it is. */
+function monthName(at: string): string {
+  const [y = "", m] = at.split("-");
+  return m ? `${MONTHS[Number(m) - 1] ?? ""} de ${y}` : y;
+}
+
 function cell(f: Filing, name: RatioName): string {
   const r = ratios(f).find((x) => x.name === name);
   if (!r) return "—";
-  return r.unit === "%"
-    ? `${r.value.toLocaleString("es-CO")} %`
-    : `${r.value.toLocaleString("es-CO")}x`;
+  return `${r.value.toLocaleString("es-CO")}${{ "%": " %", x: "x", d: " días" }[r.unit]}`;
 }
 
 function Change({ value }: { value: number | null }) {
@@ -106,10 +117,10 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const { nit } = await params;
   const found = await load(nit);
   if (!found) notFound();
-  const { profile, filings, company } = found;
+  const { profile, filings, company, insolvency, risk } = found;
   const rawName = profile?.name ?? company?.name ?? `NIT ${nit}`;
   const name = titleCase(rawName);
-  const health = assess(filings, profile);
+  const health = assess(filings, profile, { insolvency, risk });
   const recent = filings.slice(0, 3);
   const last = filings[0];
   const prev = filings[1];
@@ -190,6 +201,28 @@ export default async function CompanyPage({ params }: { params: Params }) {
           </div>
         )}
       </div>
+
+      {insolvency && (
+        <div
+          className={`mt-5 rounded-2xl p-6 sm:p-7 ${insolvency.current ? "bg-alert-soft" : "bg-bg-2 ring-1 ring-line"}`}
+        >
+          <p className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+            <Gavel className={`h-5 w-5 ${insolvency.current ? "text-alert" : "text-ink-2"}`} />
+            {insolvency.current
+              ? PROCEEDINGS[insolvency.kind].title
+              : "Tuvo un proceso de insolvencia"}
+          </p>
+          <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-ink-2">
+            {insolvency.current
+              ? PROCEEDINGS[insolvency.kind].detail
+              : `Salió de la lista después de ${monthName(insolvency.seen)}. Pregunta cómo terminó antes de darle crédito.`}
+          </p>
+          <p className="mt-3 text-xs text-ink-3">
+            {insolvency.opened && `Abierto en ${monthName(insolvency.opened)}. `}
+            Lista de insolvencia de Supersociedades, corte {monthName(getInsolvencies().asOf)}.
+          </p>
+        </div>
+      )}
 
       {!last ? (
         <div className="mt-6 rounded-2xl bg-surface p-8 text-center shadow-[var(--shadow-card)] ring-1 ring-line">
@@ -280,6 +313,11 @@ export default async function CompanyPage({ params }: { params: Params }) {
                 }))}
               />
             </section>
+          </div>
+
+          <div className={`mt-5 grid items-start gap-5 ${risk ? "lg:grid-cols-2" : ""}`}>
+            {risk && <RiskCard risk={risk} />}
+            <SectorCard filing={last} ciiu={sector} />
           </div>
 
           <section className="mt-5 rounded-2xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-line sm:p-7">

@@ -1,5 +1,7 @@
 import type { Filing, Profile } from "./filings.js";
+import { PROCEEDINGS, type InsolvencyCase } from "./insolvency.js";
 import { consecutive, growth, ratios } from "./ratios.js";
+import type { Risk } from "./risk.js";
 
 /**
  * Plain risk signals with fixed, documented thresholds. They describe the
@@ -30,10 +32,41 @@ function times(n: number): string {
   return n.toLocaleString("es-CO", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 }
 
-export function assess(filings: readonly Filing[], profile: Profile | null): Health {
+function times1(n: number): string {
+  return n.toLocaleString("es-CO", { maximumFractionDigits: 1 });
+}
+
+export interface Evidence {
+  readonly insolvency?: InsolvencyCase | null;
+  readonly risk?: Risk | null;
+}
+
+export function assess(
+  filings: readonly Filing[],
+  profile: Profile | null,
+  { insolvency, risk }: Evidence = {},
+): Health {
   const last = filings[0];
   const signals: Signal[] = [];
-  if (!last) return { signals, level: "watch" };
+  if (insolvency?.current)
+    signals.push({
+      id: "insolvency",
+      level: "alert",
+      ...PROCEEDINGS[insolvency.kind],
+      filing: last?.filing ?? "",
+      cutoff: last?.cutoff ?? "",
+    });
+  if (!last) return { signals, level: signals.length > 0 ? "alert" : "watch" };
+  // The two riskiest groups: the top 5% and the top 1%.
+  if (risk && !insolvency?.current && risk.group >= risk.groups - 2)
+    signals.push({
+      id: "risk",
+      level: risk.group === risk.groups - 1 ? "alert" : "watch",
+      title: "Cifras parecidas a las de empresas que entraron en insolvencia",
+      detail: `De cada 100 empresas con cifras así, ${times1(risk.per100)} entraron en insolvencia en los dos años siguientes.`,
+      filing: last.filing,
+      cutoff: last.cutoff,
+    });
   // "Two years in a row" needs filings for consecutive years.
   const prev = consecutive(last, filings[1]) ? filings[1] : undefined;
   const prev2 = prev && consecutive(prev, filings[2]) ? filings[2] : undefined;

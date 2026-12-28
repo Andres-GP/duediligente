@@ -9,7 +9,7 @@ import "./globals.css";
 
 const title = "DueDiligente · Revisa a una empresa antes de hacer negocios con ella";
 const description =
-  "Liquidez, deuda, márgenes y señales de riesgo de 44.000 empresas colombianas que reportan a Supersociedades. Pregunta en español y recibe cifras con su fuente. Gratis.";
+  "Riesgo de insolvencia, liquidez, deuda y márgenes de 44.000 empresas colombianas que reportan a Supersociedades. Pregunta en español y recibe cifras con su fuente. Gratis.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
@@ -38,9 +38,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Link>
             {/* Native anchors: next/link ignores a second click on the current hash. */}
             <div className="hidden items-center gap-1 text-sm text-ink-2 md:flex">
-              <a className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/#ficha">
-                Qué incluye
-              </a>
+              <Link className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/cartera">
+                Revisar cartera
+              </Link>
+              <Link className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/sectores">
+                Sectores
+              </Link>
               <a className="rounded-lg px-3 py-2 hover:bg-ink/5 hover:text-ink" href="/#preguntas">
                 Preguntas
               </a>
@@ -84,6 +87,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </span>
             </div>
             <div className="flex flex-wrap gap-5">
+              <Link className="hover:text-ink" href="/cartera">
+                Revisar cartera
+              </Link>
+              <Link className="hover:text-ink" href="/sectores">
+                Sectores
+              </Link>
+              <Link className="hover:text-ink" href="/metodo">
+                Método
+              </Link>
               <a
                 className="hover:text-ink"
                 href="https://www.datos.gov.co/"

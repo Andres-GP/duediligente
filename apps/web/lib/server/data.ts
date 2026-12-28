@@ -12,9 +12,13 @@ import {
 } from "@duediligente/ai";
 import {
   CompanyIndex,
+  InsolvencyIndex,
   Socrata,
   Supersociedades,
+  type BenchmarkFile,
   type IndexFile,
+  type InsolvencyFile,
+  type RiskModel,
   type SectorVectors,
 } from "@duediligente/core";
 import type { TraceInfo } from "@/lib/types";
@@ -28,6 +32,37 @@ let data: LiveData | null = null;
 
 function dataDir(): string {
   return join(process.cwd(), "data");
+}
+
+let insolvencies: InsolvencyIndex | null = null;
+let benchmarks: BenchmarkFile | null = null;
+
+export function getInsolvencies(): InsolvencyIndex {
+  insolvencies ??= new InsolvencyIndex(
+    JSON.parse(
+      gunzipSync(readFileSync(join(dataDir(), "insolvency.json.gz"))).toString("utf8"),
+    ) as InsolvencyFile,
+  );
+  return insolvencies;
+}
+
+export function getBenchmarks(): BenchmarkFile {
+  benchmarks ??= JSON.parse(
+    readFileSync(join(dataDir(), "benchmarks.json"), "utf8"),
+  ) as BenchmarkFile;
+  return benchmarks;
+}
+
+/** The weights live in RISK_MODEL (base64 JSON), outside the repository. Without them the app hides the score. */
+function riskModel(): RiskModel | null {
+  const raw = process.env.RISK_MODEL;
+  if (!raw) return null;
+  try {
+    return JSON.parse(Buffer.from(raw, "base64").toString("utf8")) as RiskModel;
+  } catch {
+    console.error("RISK_MODEL is not valid base64 JSON: the risk score is off");
+    return null;
+  }
 }
 
 export function getData(): LiveData {
@@ -45,6 +80,7 @@ export function getData(): LiveData {
     index,
     new Supersociedades(new Socrata(token ? { appToken: token } : {})),
     key ? new GeminiEmbedder({ apiKey: key }) : null,
+    { riskModel: riskModel(), insolvencies: getInsolvencies() },
   );
   return data;
 }
