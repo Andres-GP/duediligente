@@ -21,7 +21,18 @@ export const LINES = {
   equity: { statement: "balance", label: "Patrimonio total" },
   cash: { statement: "balance", label: "Efectivo y equivalentes al efectivo" },
   inventories: { statement: "balance", label: "Inventarios corrientes" },
+  receivables: {
+    statement: "balance",
+    label: "Cuentas comerciales por cobrar y otras cuentas por cobrar corrientes",
+  },
+  payables: {
+    statement: "balance",
+    label: "Cuentas por pagar comerciales y otras cuentas por pagar corrientes",
+  },
+  taxesDue: { statement: "balance", label: "Pasivos por impuestos corrientes, corriente" },
+  retainedEarnings: { statement: "balance", label: "Ganancias acumuladas" },
   revenue: { statement: "income", label: "Ingresos de actividades ordinarias" },
+  costOfSales: { statement: "income", label: "Costo de ventas" },
   grossProfit: { statement: "income", label: "Ganancia bruta" },
   operatingProfit: {
     statement: "income",
@@ -50,6 +61,9 @@ const BY_KEY = new Map<string, LineName>(
     name,
   ]),
 );
+
+// The label before 2021.
+BY_KEY.set(conceptKey("Cuentas por pagar comerciales y otras cuentas por pagar"), "payables");
 
 export function lineFor(concept: string): LineName | undefined {
   return BY_KEY.get(conceptKey(concept));

@@ -1,6 +1,16 @@
-import { CompanyIndex, type Filing, type Profile } from "@duediligente/core";
+import {
+  CompanyIndex,
+  InsolvencyIndex,
+  Socrata,
+  Supersociedades,
+  type Filing,
+  type InsolvencyFile,
+  type Profile,
+  type RiskModel,
+} from "@duediligente/core";
 import { describe, expect, it } from "vitest";
 import {
+  LiveData,
   filingsIn,
   judge,
   numbersIn,
@@ -89,7 +99,54 @@ const data: DataSource = {
   profile: (nit) => Promise.resolve(nit === "900111111" ? PROFILE : null),
 };
 
+class Offline extends Supersociedades {
+  override filings(nit: string) {
+    return data.filings(nit);
+  }
+  override profile(nit: string) {
+    return data.profile(nit);
+  }
+}
+
 describe("runAgent", () => {
+  it("tells the model about insolvency, and about risk only when there is no proceeding", async () => {
+    const model: RiskModel = {
+      version: "test",
+      horizonMonths: 24,
+      intercept: 0,
+      features: { debtRatio: { edges: [0.3], points: [0, 1], missing: 0, average: 0 } },
+      cuts: [0.5],
+      groups: [
+        { share: 0.9, companies: 900, cases: 5, rate: 0.0056 },
+        { share: 0.1, companies: 100, cases: 15, rate: 0.15 },
+      ],
+    };
+    const report = async (rows: InsolvencyFile["rows"], answer: string) => {
+      const live = new LiveData(index, new Offline(new Socrata()), null, {
+        riskModel: model,
+        insolvencies: new InsolvencyIndex({ source: "", asOf: "2026-12", rows }),
+      });
+      const llm = new ScriptedLlm([
+        { calls: [{ name: "company_report", args: { nit: "900111111" } }] },
+        answer,
+      ]);
+      const r = await runAgent(llm, live, "¿Riesgo de ACME?");
+      return { grounded: r.grounded, text: JSON.stringify(r.steps[0]?.output) };
+    };
+    const healthy = await report(
+      [],
+      "De cada 100 empresas con cifras parecidas, 15 entraron en insolvencia.",
+    );
+    expect(healthy.grounded).toBe(true);
+    expect(healthy.text).toContain("De cada 100 empresas con cifras parecidas, 15 entraron");
+    expect(healthy.text).toContain("none on record");
+    const open = await report([["900111111", "L", "2025-03", "2026-12"]], "Está en liquidación.");
+    expect(open.text).toContain('"kind":"liquidation"');
+    expect(open.text).not.toContain("insolvency_risk");
+    // Without a model there is no score, and nothing breaks.
+    expect(new LiveData(index, new Offline(new Socrata())).risk(ACME)).toBeNull();
+  });
+
   it("searches, reads the report and answers with verified citations", async () => {
     const llm = new ScriptedLlm([
       { calls: [{ name: "search_companies", args: { query: "acme" } }] },

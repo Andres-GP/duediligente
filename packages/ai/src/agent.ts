@@ -4,7 +4,9 @@ import {
   growth,
   ratios,
   type Filing,
+  type InsolvencyCase,
   type Profile,
+  type Risk,
   type SearchOptions,
   type SearchResult,
 } from "@duediligente/core";
@@ -23,6 +25,36 @@ export interface DataSource {
   search(query: string, options?: SearchOptions): Promise<SearchResult>;
   filings(nit: string): Promise<Filing[]>;
   profile(nit: string): Promise<Profile | null>;
+  /** Insolvency risk of companies with similar figures. Optional: needs a model. */
+  risk?(filings: readonly Filing[]): Risk | null;
+  /** Insolvency proceedings before Supersociedades. */
+  insolvency?(nit: string): InsolvencyCase | null;
+}
+
+/** Both facts in words the model can repeat as they are. */
+function outlook(data: DataSource, nit: string, all: readonly Filing[]) {
+  const insolvency = data.insolvency?.(nit) ?? null;
+  // In a proceeding already, a forecast adds nothing.
+  const risk = insolvency?.current ? null : (data.risk?.(all) ?? null);
+  return {
+    insolvency,
+    risk,
+    facts: {
+      insolvency_proceeding: insolvency
+        ? { ...insolvency, source: "Supersociedades, lista mensual de insolvencia" }
+        : "none on record",
+      ...(risk
+        ? {
+            insolvency_risk: {
+              meaning: `De cada 100 empresas con cifras parecidas, ${risk.per100.toLocaleString("es-CO")} entraron en insolvencia en los ${String(risk.horizonMonths)} meses siguientes. El promedio es ${risk.average100.toLocaleString("es-CO")}.`,
+              raises_risk: risk.raises.map((d) => d.label),
+              lowers_risk: risk.lowers.map((d) => d.label),
+              filing: risk.filing,
+            },
+          }
+        : {}),
+    },
+  };
 }
 
 const Nit = z.string().regex(/^\d{6,12}$/, "NIT: digits only, without check digit");
@@ -60,10 +92,21 @@ Answer in the user's language, in short paragraphs or a short list. No jargon wi
 - After each figure, cite its filing like this: (radicado 2024-01-123456).
 - If several companies match a name, say so and ask which one, listing NIT and city.
 - Explain what the ratios mean for someone deciding whether to give credit or sign with the company.
+- If insolvency_proceeding is current, say it first: it matters more than any ratio.
+- insolvency_risk is about companies with similar figures, not a forecast for this one. Repeat its meaning, never "it will go bankrupt".
+- "Cuentas por pagar, en días de costo" includes debts to partners and related companies: never say it is how long the company takes to pay.
 - Say which year the data is from. If data is missing or old, say it.
 - This is information from public filings, not a credit rating or financial advice. Say so briefly at the end.`;
 
-const KEY_RATIOS = ["currentRatio", "debtRatio", "netMargin", "roe", "interestCoverage"] as const;
+const UNIT = { "%": " %", x: "x", d: " días" } as const;
+const KEY_RATIOS = [
+  "currentRatio",
+  "debtRatio",
+  "netMargin",
+  "roe",
+  "interestCoverage",
+  "payableDays",
+] as const;
 
 function year(f: Filing): number {
   return Number(f.cutoff.slice(0, 4));
@@ -153,9 +196,15 @@ export async function runAgent(
       case "company_report": {
         const { nit } = ReportArgs.parse(call.args);
         const [profile, all] = await Promise.all([data.profile(nit), data.filings(nit)]);
-        if (all.length === 0) return { nit, error: "No year-end filings in the last six years." };
+        if (all.length === 0)
+          return {
+            nit,
+            ...outlook(data, nit, all).facts,
+            error: "No year-end filings in the last six years.",
+          };
         const recent = all.slice(0, 3);
-        const health = assess(all, profile);
+        const look = outlook(data, nit, all);
+        const health = assess(all, profile, look);
         return {
           nit,
           name: profile?.name,
@@ -165,6 +214,7 @@ export async function runAgent(
           auditor_opinion: profile?.auditorOpinion,
           units: "Amounts in Colombian pesos, as filed.",
           overall: health.level,
+          ...look.facts,
           signals: health.signals.map((s) => ({
             level: s.level,
             title: s.title,
@@ -194,17 +244,19 @@ export async function runAgent(
             const last = all[0];
             if (!last) return { nit, name: profile?.name, error: "no recent filings" };
             const r = new Map(ratios(last).map((x) => [x.name, x]));
+            const look = outlook(data, nit, all);
             return {
               nit,
               name: profile?.name,
               year: year(last),
               filing: last.filing,
-              overall: assess(all, profile).level,
+              overall: assess(all, profile, look).level,
+              ...look.facts,
               revenue: last.lines.revenue ? formatCop(last.lines.revenue.value) : null,
               ratios: Object.fromEntries(
                 KEY_RATIOS.flatMap((k) => {
                   const x = r.get(k);
-                  return x ? [[x.label, `${String(x.value)}${x.unit === "%" ? " %" : "x"}`]] : [];
+                  return x ? [[x.label, `${String(x.value)}${UNIT[x.unit]}`]] : [];
                 }),
               ),
             };

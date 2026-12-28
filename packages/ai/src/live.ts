@@ -1,10 +1,15 @@
-import type {
-  CompanyIndex,
-  Filing,
-  Profile,
-  SearchOptions,
-  SearchResult,
-  Supersociedades,
+import {
+  risk,
+  type CompanyIndex,
+  type Filing,
+  type InsolvencyCase,
+  type InsolvencyIndex,
+  type Profile,
+  type Risk,
+  type RiskModel,
+  type SearchOptions,
+  type SearchResult,
+  type Supersociedades,
 } from "@duediligente/core";
 import type { DataSource } from "./agent.js";
 import type { Embedder } from "./embed.js";
@@ -49,7 +54,13 @@ export class LiveData implements DataSource {
     readonly index: CompanyIndex,
     readonly source: Supersociedades,
     readonly embedder: Embedder | null = null,
-    options: { cacheSize?: number; ttlMs?: number; now?: () => number } = {},
+    readonly options: {
+      cacheSize?: number;
+      ttlMs?: number;
+      now?: () => number;
+      riskModel?: RiskModel | null;
+      insolvencies?: InsolvencyIndex | null;
+    } = {},
   ) {
     const size = options.cacheSize ?? 200;
     const ttl = options.ttlMs ?? 6 * 60 * 60 * 1000;
@@ -67,6 +78,15 @@ export class LiveData implements DataSource {
       // Embeddings are an enhancement: fall back to lexical search.
       return this.index.search(query, options);
     }
+  }
+
+  /** Null without a model: its weights are not part of the repository. */
+  risk(filings: readonly Filing[]): Risk | null {
+    return this.options.riskModel ? risk(this.options.riskModel, filings) : null;
+  }
+
+  insolvency(nit: string): InsolvencyCase | null {
+    return this.options.insolvencies?.byNit(nit) ?? null;
   }
 
   filings(nit: string): Promise<Filing[]> {

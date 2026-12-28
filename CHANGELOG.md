@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Insolvency risk: how many companies with similar figures entered insolvency in the next two years, with what raises and lowers it. Tested on three years the model had not seen, with 1,328 real cases (AUC 0.84, against 0.75 for Altman's Z″). The method and its limits are at `/metodo`.
+- Open insolvency proceedings from Supersociedades' monthly list, shown first on the company page and refreshed every month.
+- `/cartera`: check up to 50 clients or suppliers at once, see what changed since the last time and download the result. The list stays in the browser.
+- `/sectores`: insolvencies, debt and margins by sector.
+- Each company against its sector: liquidity, debt, margins, receivables and payables.
+- The analyst knows about insolvency proceedings and risk.
+
+### Security
+
+- The model's weights are not in the repository. They come from `RISK_MODEL`; without it the app works and hides the score.
+
 ## [0.4.5] - 2026-12-25
 
 ### Fixed

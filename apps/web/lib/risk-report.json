@@ -1,0 +1,73 @@
+{
+  "version": "2026-12",
+  "horizonMonths": 24,
+  "groups": [
+    {
+      "share": 0.5,
+      "companies": 42727,
+      "cases": 111,
+      "rate": 0.0026
+    },
+    {
+      "share": 0.3,
+      "companies": 25635,
+      "cases": 283,
+      "rate": 0.011
+    },
+    {
+      "share": 0.1,
+      "companies": 8546,
+      "cases": 251,
+      "rate": 0.0294
+    },
+    {
+      "share": 0.05,
+      "companies": 4273,
+      "cases": 226,
+      "rate": 0.0529
+    },
+    {
+      "share": 0.04,
+      "companies": 3418,
+      "cases": 290,
+      "rate": 0.0848
+    },
+    {
+      "share": 0.01,
+      "companies": 856,
+      "cases": 167,
+      "rate": 0.1951
+    }
+  ],
+  "metrics": {
+    "auc": 0.839,
+    "altman": 0.747,
+    "byYear": [
+      {
+        "year": 2021,
+        "n": 27073,
+        "cases": 343,
+        "auc": 0.828,
+        "altman": 0.749
+      },
+      {
+        "year": 2022,
+        "n": 29066,
+        "cases": 459,
+        "auc": 0.836,
+        "altman": 0.742
+      },
+      {
+        "year": 2023,
+        "n": 29316,
+        "cases": 526,
+        "auc": 0.851,
+        "altman": 0.751
+      }
+    ],
+    "top10": 0.514
+  },
+  "trainedOn": [2018, 2023],
+  "trainCompanies": 35758,
+  "trainCases": 2257
+}

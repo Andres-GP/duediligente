@@ -8,6 +8,7 @@ import {
   Truck,
   TriangleAlert,
 } from "lucide-react";
+import Link from "next/link";
 import { Analyst } from "@/components/analyst";
 import { Explorer } from "@/components/explorer";
 import { getData } from "@/lib/server/data";
@@ -17,13 +18,13 @@ export const revalidate = 86400;
 const FEATURES = [
   {
     icon: <TriangleAlert />,
-    title: "Señales en palabras simples",
-    body: "Patrimonio negativo, pérdidas seguidas, deuda alta, caída de ventas. Cada una con el año y el radicado de donde sale.",
+    title: "Riesgo probado con casos reales",
+    body: "Cuántas empresas con cifras parecidas entraron en insolvencia, y qué lo sube o lo baja. Si ya está en un proceso, te lo decimos primero.",
   },
   {
     icon: <Sigma />,
-    title: "12 indicadores con su fórmula",
-    body: "Liquidez, endeudamiento, márgenes, ROE, cobertura de intereses. Los calcula código, no la IA, y ves cómo.",
+    title: "Comparada con su sector",
+    body: "14 indicadores con su fórmula, y al lado lo normal en las empresas que hacen lo mismo. Los calcula código, no la IA.",
   },
   {
     icon: <MessageSquareText />,
@@ -58,6 +59,10 @@ const FAQ = [
   {
     q: "¿Por qué no aparece una empresa?",
     a: "Solo están las sociedades vigiladas por Supersociedades. Bancos y aseguradoras reportan a la Superintendencia Financiera, y muchas empresas pequeñas no están obligadas a reportar.",
+  },
+  {
+    q: "¿Qué tan bueno es el riesgo de insolvencia?",
+    a: "Lo probamos con tres años que el modelo no había visto y 1.328 insolvencias reales. El 10 % que marcó con más riesgo concentró la mitad de los casos. Habla de empresas parecidas, no adivina el futuro de una. En la página de método están la prueba completa y sus límites.",
   },
   {
     q: "¿Qué tan confiable es la IA?",
@@ -124,6 +129,25 @@ export default function Home() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pt-24">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-brand-soft p-8 ring-1 ring-brand/20 sm:p-12 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-[-0.03em] text-balance">
+              Revisa a todos tus clientes de una vez
+            </h2>
+            <p className="mt-3 max-w-xl text-ink-2">
+              Pega hasta 50 NIT y mira quién está en insolvencia y quién tiene riesgo alto.
+            </p>
+          </div>
+          <Link
+            href="/cartera"
+            className="inline-flex h-11 shrink-0 items-center rounded-lg bg-brand px-5 font-medium text-bg hover:bg-brand-ink"
+          >
+            Revisar mi cartera
+          </Link>
         </div>
       </section>
 
