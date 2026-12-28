@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
 ### Added
 
 - Insolvency risk: how many companies with similar figures entered insolvency in the next two years, with what raises and lowers it. Tested on three years the model had not seen, with 1,328 real cases (AUC 0.84, against 0.75 for Altman's Z″). The method and its limits are at `/metodo`.
